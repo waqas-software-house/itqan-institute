@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+build/
+.cache/
+*.log
+.env
+.env.local
+deploy/
+hostinger-deploy/
+
+
