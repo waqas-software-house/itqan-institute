@@ -676,7 +676,11 @@ export function AdmissionWizard() {
           }
           setTimeout(() => focusFirstError(data.fieldErrors), 80);
         }
-        setBannerError(data.error || copy.errors.submitFailed);
+        const translated =
+          typeof data.code === "string" && copy.serverErrors[data.code]
+            ? copy.serverErrors[data.code]
+            : null;
+        setBannerError(translated || data.error || copy.errors.submitFailed);
         return;
       }
 

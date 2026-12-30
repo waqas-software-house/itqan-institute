@@ -151,6 +151,7 @@ export interface AdmissionCopy {
     fixErrorsBanner: string;
     submitFailed: string;
   };
+  serverErrors: Record<string, string>;
   success: {
     statusBadge: string;
     title: string;
@@ -326,6 +327,24 @@ const en: AdmissionCopy = {
     languagesRequired: "Select at least one language.",
     fixErrorsBanner: "Please fix the highlighted fields to continue.",
     submitFailed: "Could not submit your application. Your draft is saved — please retry.",
+  },
+  serverErrors: {
+    RATE_LIMITED: "Too many attempts. Please wait a few minutes and try again.",
+    SERVICE_UNAVAILABLE: "The admission service is temporarily unavailable. Please try again shortly.",
+    INVALID_JSON: "Invalid submission format. Please refresh and try again.",
+    VALIDATION_ERROR: "Please check the highlighted fields and try again.",
+    CAPTCHA_FAILED: "Security verification failed. Please complete the check and retry.",
+    INVALID_COURSE: "The selected course could not be found. Please choose a course again.",
+    INVALID_FILE_REFERENCE: "One of your uploaded files could not be found. Please upload it again.",
+    STORAGE_UNAVAILABLE: "File verification is temporarily unavailable. Please retry in a moment.",
+    EMAIL_EXISTS: "An account with this email already exists. Please sign in or use a different email.",
+    AUTH_VALIDATION_ERROR: "Please check your email and password format and try again.",
+    AUTH_CREATE_FAILED: "Could not create your account right now. Your draft is safe — please retry.",
+    DATABASE_SCHEMA_OUTDATED: "The admission system is undergoing maintenance. Please try again later.",
+    PROFILE_SAVE_FAILED: "Could not save your profile right now. Your draft is safe — please retry.",
+    APPLICATION_SAVE_FAILED: "Could not save your application right now. Your draft is safe — please retry.",
+    EDUCATION_SAVE_FAILED: "Could not save your education details. Please retry.",
+    UNEXPECTED_ERROR: "Something went wrong while submitting. Your draft is safe — please retry.",
   },
   success: {
     statusBadge: "Application Received",
@@ -503,6 +522,24 @@ const ar: AdmissionCopy = {
     fixErrorsBanner: "يرجى تصحيح الحقول المحددة للمتابعة.",
     submitFailed: "تعذّر إرسال الطلب. بياناتك محفوظة — يرجى المحاولة مرة أخرى.",
   },
+  serverErrors: {
+    RATE_LIMITED: "محاولات كثيرة جداً. يرجى الانتظار بضع دقائق ثم المحاولة مجدداً.",
+    SERVICE_UNAVAILABLE: "خدمة القبول غير متاحة مؤقتاً. يرجى المحاولة بعد قليل.",
+    INVALID_JSON: "صيغة الطلب غير صالحة. يرجى تحديث الصفحة والمحاولة مجدداً.",
+    VALIDATION_ERROR: "يرجى مراجعة الحقول المحددة والمحاولة مجدداً.",
+    CAPTCHA_FAILED: "فشل التحقق الأمني. يرجى إكمال التحقق والمحاولة مجدداً.",
+    INVALID_COURSE: "تعذّر العثور على الدورة المختارة. يرجى اختيارها مجدداً.",
+    INVALID_FILE_REFERENCE: "تعذّر العثور على أحد الملفات المرفوعة. يرجى إعادة رفعه.",
+    STORAGE_UNAVAILABLE: "خدمة التحقق من الملفات غير متاحة مؤقتاً. يرجى المحاولة بعد قليل.",
+    EMAIL_EXISTS: "يوجد حساب مسجّل بهذا البريد الإلكتروني مسبقاً. يرجى تسجيل الدخول أو استخدام بريد آخر.",
+    AUTH_VALIDATION_ERROR: "يرجى التحقق من صحة البريد الإلكتروني وكلمة المرور.",
+    AUTH_CREATE_FAILED: "تعذّر إنشاء حسابك حالياً. مسودتك محفوظة — يرجى المحاولة مجدداً.",
+    DATABASE_SCHEMA_OUTDATED: "نظام القبول قيد الصيانة حالياً. يرجى المحاولة لاحقاً.",
+    PROFILE_SAVE_FAILED: "تعذّر حفظ ملفك الشخصي حالياً. مسودتك محفوظة — يرجى المحاولة مجدداً.",
+    APPLICATION_SAVE_FAILED: "تعذّر حفظ طلبك حالياً. مسودتك محفوظة — يرجى المحاولة مجدداً.",
+    EDUCATION_SAVE_FAILED: "تعذّر حفظ المؤهلات التعليمية. يرجى المحاولة مجدداً.",
+    UNEXPECTED_ERROR: "حدث خطأ غير متوقع أثناء الإرسال. مسودتك محفوظة — يرجى المحاولة مجدداً.",
+  },
   success: {
     statusBadge: "تم استلام الطلب",
     title: "جزاكم الله خيراً! تم إرسال طلبك بنجاح",
@@ -678,6 +715,24 @@ const ur: AdmissionCopy = {
     languagesRequired: "کم از کم ایک زبان منتخب کریں۔",
     fixErrorsBanner: "آگے بڑھنے کے لیے نشان زدہ خانے درست کریں۔",
     submitFailed: "درخواست جمع نہ ہو سکی۔ آپ کا ڈرافٹ محفوظ ہے — دوبارہ کوشش کریں۔",
+  },
+  serverErrors: {
+    RATE_LIMITED: "بہت زیادہ کوششیں ہوئیں۔ چند منٹ انتظار کر کے دوبارہ کوشش کریں۔",
+    SERVICE_UNAVAILABLE: "داخلہ سروس عارضی طور پر دستیاب نہیں ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔",
+    INVALID_JSON: "درخواست کا فارمیٹ درست نہیں۔ صفحہ ریفریش کر کے دوبارہ کوشش کریں۔",
+    VALIDATION_ERROR: "براہ کرم نشان زدہ خانے درست کریں اور دوبارہ کوشش کریں۔",
+    CAPTCHA_FAILED: "سیکیورٹی تصدیق ناکام ہوئی۔ دوبارہ تصدیق کر کے کوشش کریں۔",
+    INVALID_COURSE: "منتخب کردہ کورس نہیں ملا۔ براہ کرم کورس دوبارہ منتخب کریں۔",
+    INVALID_FILE_REFERENCE: "اپ لوڈ کی گئی ایک فائل نہیں ملی۔ براہ کرم دوبارہ اپ لوڈ کریں۔",
+    STORAGE_UNAVAILABLE: "فائل کی تصدیق عارضی طور پر دستیاب نہیں۔ کچھ دیر بعد کوشش کریں۔",
+    EMAIL_EXISTS: "اس ای میل کے ساتھ اکاؤنٹ پہلے سے موجود ہے۔ براہ کرم لاگ ان کریں یا دوسری ای میل استعمال کریں۔",
+    AUTH_VALIDATION_ERROR: "براہ کرم اپنی ای میل اور پاس ورڈ کی درستگی چیک کریں۔",
+    AUTH_CREATE_FAILED: "اس وقت آپ کا اکاؤنٹ نہیں بن سکا۔ آپ کا ڈرافٹ محفوظ ہے — دوبارہ کوشش کریں۔",
+    DATABASE_SCHEMA_OUTDATED: "داخلہ سسٹم میں دیکھ بھال جاری ہے۔ براہ کرم بعد میں کوشش کریں۔",
+    PROFILE_SAVE_FAILED: "آپ کی پروفائل محفوظ نہیں ہو سکی۔ آپ کا ڈرافٹ محفوظ ہے — دوبارہ کوشش کریں۔",
+    APPLICATION_SAVE_FAILED: "آپ کی درخواست محفوظ نہیں ہو سکی۔ آپ کا ڈرافٹ محفوظ ہے — دوبارہ کوشش کریں۔",
+    EDUCATION_SAVE_FAILED: "تعلیمی تفصیلات محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+    UNEXPECTED_ERROR: "جمع کراتے وقت غیر متوقع خرابی پیش آئی۔ آپ کا ڈرافٹ محفوظ ہے — دوبارہ کوشش کریں۔",
   },
   success: {
     statusBadge: "درخواست موصول ہو گئی",
