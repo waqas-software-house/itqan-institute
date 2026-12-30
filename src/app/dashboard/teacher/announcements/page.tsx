@@ -18,7 +18,8 @@ import {
   Clock
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
+import { toast } from "react-hot-toast";
 
 export default function TeacherAnnouncementsPage() {
   return (
@@ -45,37 +46,30 @@ function TeacherAnnouncementsContent() {
   });
 
   useEffect(() => {
-    fetchAnnouncements();
-    fetchCourses();
+    Promise.all([fetchAnnouncements(), fetchCourses()]);
   }, []);
 
   const fetchAnnouncements = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/announcements', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/announcements', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         const data = await response.json();
         setAnnouncements(data.announcements || []);
       }
-      setLoading(false);
     } catch (error) {
       console.error('Announcements fetch error:', error);
+    } finally {
       setLoading(false);
     }
   };
 
   const fetchCourses = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/courses', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/courses', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -92,26 +86,24 @@ function TeacherAnnouncementsContent() {
     setSaving(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/announcements', {
+      const response = await authFetch('/api/teacher/announcements', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         setShowCreateModal(false);
         setFormData({ title: "", message: "", course_id: "", priority: "normal", expires_at: "" });
         fetchAnnouncements();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to create announcement');
       }
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       console.error(errorMessage || `Failed to create announcement`);
+      toast.error(errorMessage || 'Failed to create announcement');
     } finally {
       setSaving(false);
     }
@@ -121,19 +113,20 @@ function TeacherAnnouncementsContent() {
     if (!confirm(t("teacher.announcements.confirmDelete") || "Delete this announcement?")) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/announcements?id=${id}`, {
+      const response = await authFetch(`/api/teacher/announcements?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         fetchAnnouncements();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to delete announcement');
       }
     } catch (error) {
       console.error('Delete error:', error);
+      toast.error('Failed to delete announcement');
     }
   };
 

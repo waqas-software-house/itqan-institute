@@ -13,31 +13,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    if (role !== 'student' && role !== 'teacher') {
+      return NextResponse.json({ error: 'Invalid role. Only student or teacher registration is allowed.' }, { status: 400 });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+
     // Check if user already exists
     const { data: existingUser } = await supabaseAdmin
       .from('users')
       .select('id')
-      .eq('email', email)
-      .single();
+      .eq('email', normalizedEmail)
+      .maybeSingle();
 
     if (existingUser) {
-      return NextResponse.json({ error: 'User with this email already exists' }, { status: 400 });
+      return NextResponse.json({ error: 'User with this email already exists' }, { status: 409 });
     }
 
     // Hash password
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Insert into users table
+    // Insert into users table (teachers require admin approval)
     const { data: newUser, error: userError } = await supabaseAdmin
       .from('users')
       .insert([
-        { 
-          email, 
-          password_hash, 
-          full_name, 
+        {
+          email: normalizedEmail,
+          password_hash,
+          full_name: String(full_name).trim(),
           role,
-          is_active: true 
+          is_active: true,
+          is_approved: role === 'student'
         }
       ])
       .select()
@@ -54,8 +61,8 @@ export async function POST(request: Request) {
         .insert([
           {
             id: newUser.id,
-            full_name,
-            email,
+            full_name: String(full_name).trim(),
+            email: normalizedEmail,
             phone: metadata.phone || '',
             country: metadata.country || '',
             age: metadata.age || 0,
@@ -69,11 +76,11 @@ export async function POST(request: Request) {
         .insert([
           {
             id: newUser.id,
-            full_name,
-            email,
+            full_name: String(full_name).trim(),
+            email: normalizedEmail,
             phone: metadata.phone || '',
             specialization: metadata.specialization || 'General',
-            status: 'active'
+            status: 'pending'
           }
         ]);
       if (teacherError) console.error('Teacher profile creation error:', teacherError);

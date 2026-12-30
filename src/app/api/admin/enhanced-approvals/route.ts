@@ -1,64 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const getSupabaseAdmin = () => {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !supabaseServiceKey) {
-    throw new Error('Missing Supabase environment variables');
-  }
-
-  return createClient(supabaseUrl, supabaseServiceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-};
-
-// Verify admin access
-type VerifyAdminResult = 
-  | { user: { id: string; role: string }; error?: never }
-  | { user?: never; error: string };
-
-const verifyAdmin = async (supabase: ReturnType<typeof getSupabaseAdmin>, authHeader: string | null): Promise<VerifyAdminResult> => {
-  if (!authHeader) return { error: 'Unauthorized' };
-  
-  try {
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user } } = await supabase.auth.getUser(token);
-    
-    if (!user) return { error: 'Unauthorized' };
-    
-    // Check if user has admin role
-    const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('role, id')
-      .eq('id', user.id)
-      .single();
-    
-    if (userError || !userData || userData.role !== 'admin') {
-      return { error: 'Forbidden - Admin access required' };
-    }
-    
-    return { user: userData };
-  } catch {
-    return { error: 'Unauthorized' };
-  }
-};
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/enhanced-approvals - Get all applications
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
-    const supabaseAdmin = getSupabaseAdmin();
-    
-    // Verify admin access
-    const authHeader = request.headers.get('authorization');
-    const { error: authError } = await verifyAdmin(supabaseAdmin, authHeader);
-    
-    if (authError) {
-      return NextResponse.json({ error: authError }, { status: 401 });
-    }
 
     // Get query parameters
     const { searchParams } = new URL(request.url);

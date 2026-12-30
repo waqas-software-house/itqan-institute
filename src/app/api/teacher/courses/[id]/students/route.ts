@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireTeacher } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,40 +10,19 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireTeacher(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { id: courseId } = await params;
-    
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const token = authHeader.split(' ')[1];
-    
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Verify teacher owns this course
-    const { data: teacher } = await supabaseAdmin
-      .from('teachers')
-      .select('id')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!teacher) {
-      return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
-    }
 
     const { data: course } = await supabaseAdmin
       .from('courses')
       .select('teacher_id')
       .eq('id', courseId)
-      .single();
+      .maybeSingle();
 
-    if (!course || course.teacher_id !== teacher.id) {
+    if (!course || (auth.user.role !== 'admin' && course.teacher_id !== auth.user.teacherId)) {
       return NextResponse.json({ error: 'Course not found or access denied' }, { status: 403 });
     }
 

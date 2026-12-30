@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { clearClientAuthState, syncNavigationCookie } from '@/lib/api-client';
 import { useRouter } from 'next/navigation';
 
 interface User {
@@ -10,12 +11,14 @@ interface User {
   full_name: string;
   role: 'admin' | 'teacher' | 'student';
   is_active: boolean;
-  created_at: string;
+  is_approved?: boolean;
+  created_at?: string;
   last_login?: string;
 }
 
 interface AuthContextType {
   user: User | null;
+  accessToken: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<{ success: boolean; user?: User; error?: string }>;
@@ -26,211 +29,291 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Loads the authoritative user profile from `profiles` (unified schema)
+ * with fallback to legacy `users` table using the authenticated Supabase session.
+ */
+async function fetchAuthoritativeUser(userId: string, email: string): Promise<User | null> {
+  const { data: profile, error: profileError } = await supabaseBrowser
+    .from('profiles')
+    .select('id, email, full_name, role, is_active, is_approved, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (!profileError && profile && (profile.role === 'admin' || profile.role === 'teacher' || profile.role === 'student')) {
+    return {
+      id: profile.id,
+      email: profile.email || email,
+      full_name: profile.full_name || email.split('@')[0] || 'User',
+      role: profile.role,
+      is_active: profile.is_active === true,
+      is_approved: profile.is_approved === true,
+      created_at: profile.created_at,
+    };
+  }
+
+  const { data: legacyUser, error: legacyError } = await supabaseBrowser
+    .from('users')
+    .select('id, email, full_name, role, is_active, is_approved, created_at, last_login')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (!legacyError && legacyUser && (legacyUser.role === 'admin' || legacyUser.role === 'teacher' || legacyUser.role === 'student')) {
+    const isApproved =
+      legacyUser.is_approved === undefined ? legacyUser.is_active === true : legacyUser.is_approved === true;
+    return {
+      id: legacyUser.id,
+      email: legacyUser.email || email,
+      full_name: legacyUser.full_name || email.split('@')[0] || 'User',
+      role: legacyUser.role,
+      is_active: legacyUser.is_active === true,
+      is_approved: isApproved,
+      created_at: legacyUser.created_at,
+      last_login: legacyUser.last_login,
+    };
+  }
+
+  return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const mountedRef = useRef(true);
 
-  // Check authentication on mount - sync with Supabase Auth session
   const checkAuth = useCallback(async () => {
     try {
-      // Get session from Supabase Auth
-      const { data: { session } } = await supabaseBrowser.auth.getSession();
-      
-      if (session?.user) {
-        // Get user data from our users table
-        const { data: userData, error } = await supabaseBrowser
-          .from('users')
-          .select('*')
-          .eq('id', session.user.id)
-          .maybeSingle();
-        
-        if (!error && userData) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { password_hash: _password_hash, ...safeUser } = userData;
-          setUser(safeUser as User);
-        } else {
-          console.warn('[AuthContext] User not found in users table:', error?.message);
+      const { data: { session }, error } = await supabaseBrowser.auth.getSession();
+
+      if (error || !session?.user || !session.access_token) {
+        // Never fall back to localStorage user objects without a real Supabase session
+        clearClientAuthState();
+        if (mountedRef.current) {
           setUser(null);
+          setAccessToken(null);
         }
-      } else {
-        // Fallback: check localStorage for custom auth
-        const storedUser = typeof window !== 'undefined' 
-          ? localStorage.getItem('user') || sessionStorage.getItem('user')
-          : null;
-        
-        if (storedUser) {
-          const parsedUser = JSON.parse(storedUser);
-          setUser(parsedUser);
-        } else {
-          setUser(null);
-        }
+        return;
       }
-    } catch (error) {
-      console.error('Auth check error:', error);
-      setUser(null);
+
+      const authoritativeUser = await fetchAuthoritativeUser(
+        session.user.id,
+        session.user.email || ''
+      );
+
+      if (!authoritativeUser || !authoritativeUser.is_active) {
+        await supabaseBrowser.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        clearClientAuthState();
+        if (mountedRef.current) {
+          setUser(null);
+          setAccessToken(null);
+        }
+        return;
+      }
+
+      if (
+        (authoritativeUser.role === 'admin' || authoritativeUser.role === 'teacher') &&
+        !authoritativeUser.is_approved
+      ) {
+        await supabaseBrowser.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        clearClientAuthState();
+        if (mountedRef.current) {
+          setUser(null);
+          setAccessToken(null);
+        }
+        return;
+      }
+
+      const hadPersistentCopy =
+        typeof window !== 'undefined' && Boolean(localStorage.getItem('user'));
+      syncNavigationCookie(authoritativeUser, hadPersistentCopy);
+
+      if (mountedRef.current) {
+        setUser(authoritativeUser);
+        setAccessToken(session.access_token);
+      }
+    } catch (err) {
+      console.error('[AuthContext] Session check failed:', err instanceof Error ? err.message : 'Unknown error');
+      clearClientAuthState();
+      if (mountedRef.current) {
+        setUser(null);
+        setAccessToken(null);
+      }
     } finally {
-      setIsLoading(false);
+      if (mountedRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    checkAuth();
-    
-    // Subscribe to Supabase Auth state changes
-    const { data: { subscription } } = supabaseBrowser.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) {
-        // Fetch user data from users table
-        supabaseBrowser.from('users')
-          .select('*')
-          .eq('id', session.user.id)
-          .maybeSingle()
-          .then(({ data, error }) => {
-            if (!error && data) {
-              // eslint-disable-next-line @typescript-eslint/no-unused-vars
-              const { password_hash: _password_hash, ...safeUser } = data;
-              setUser(safeUser as User);
-              localStorage.setItem('user', JSON.stringify(safeUser));
-            } else {
-              console.warn('[AuthContext] User data fetch failed on sign in:', error?.message);
-            }
-          });
-      } else if (event === 'SIGNED_OUT') {
-        setUser(null);
-        localStorage.removeItem('user');
-        sessionStorage.removeItem('user');
+    mountedRef.current = true;
+    void checkAuth();
+
+    const { data: { subscription } } = supabaseBrowser.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session?.user || !session.access_token) {
+          clearClientAuthState();
+          if (mountedRef.current) {
+            setUser(null);
+            setAccessToken(null);
+          }
+          return;
+        }
+
+        if (event === 'TOKEN_REFRESHED') {
+          if (mountedRef.current) {
+            setAccessToken(session.access_token);
+          }
+          return;
+        }
+
+        if (event === 'SIGNED_IN') {
+          const authoritativeUser = await fetchAuthoritativeUser(
+            session.user.id,
+            session.user.email || ''
+          );
+          if (!authoritativeUser || !authoritativeUser.is_active) {
+            return;
+          }
+          if (
+            (authoritativeUser.role === 'admin' || authoritativeUser.role === 'teacher') &&
+            !authoritativeUser.is_approved
+          ) {
+            return;
+          }
+          const hadPersistentCopy =
+            typeof window !== 'undefined' && Boolean(localStorage.getItem('user'));
+          syncNavigationCookie(authoritativeUser, hadPersistentCopy);
+          if (mountedRef.current) {
+            setUser(authoritativeUser);
+            setAccessToken(session.access_token);
+          }
+        }
       }
-    });
-    
+    );
+
     return () => {
+      mountedRef.current = false;
       subscription.unsubscribe();
     };
   }, [checkAuth]);
 
-  // Login function
-  const login = useCallback(async (email: string, password: string, rememberMe: boolean = false): Promise<{ success: boolean; user?: User; error?: string }> => {
-    try {
-      // First try Supabase Auth sign in
-      const { data: authData, error: authError } = await supabaseBrowser.auth.signInWithPassword({
-        email,
-        password,
-      });
+  // Authenticate strictly through Supabase Auth so every protected API call receives a real JWT.
+  const login = useCallback(
+    async (
+      email: string,
+      password: string,
+      rememberMe: boolean = false
+    ): Promise<{ success: boolean; user?: User; error?: string }> => {
+      try {
+        const trimmedEmail = email.trim().toLowerCase();
+        const { data: authData, error: authError } =
+          await supabaseBrowser.auth.signInWithPassword({
+            email: trimmedEmail,
+            password,
+          });
 
-      if (!authError && authData.user) {
-        // Get user data from our users table
-        const { data: userData, error: userError } = await supabaseBrowser
-          .from('users')
-          .select('*')
-          .eq('id', authData.user.id)
-          .maybeSingle();
+        if (authError || !authData.user || !authData.session?.access_token) {
+          return {
+            success: false,
+            error: authError?.message || 'Invalid email or password.',
+          };
+        }
 
-          if (!userError && userData) {
-            // Check if user is approved
-            if (!userData.is_approved) {
-              return { 
-                success: false, 
-                error: 'Your account is pending admin approval. Please wait for approval before logging in.' 
-              };
-            }
-            
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { password_hash: _password_hash, ...safeUser } = userData;
-            
-            // Store in localStorage for compatibility
-            const userJson = JSON.stringify(safeUser);
-            if (rememberMe) {
-              localStorage.setItem('user', userJson);
-            } else {
-              sessionStorage.setItem('user', userJson);
-            }
-            
-            // Also set cookie for middleware/proxy compatibility
-            const cookieValue = `user=${encodeURIComponent(userJson)}; path=/; SameSite=Lax${rememberMe ? '; max-age=2592000' : ''}`;
-            document.cookie = cookieValue;
-            console.log('[AuthContext] Cookie set, length:', cookieValue.length);
-            
-            setUser(safeUser as User);
-            return { success: true, user: safeUser as User };
-          }
+        const authoritativeUser = await fetchAuthoritativeUser(
+          authData.user.id,
+          authData.user.email || trimmedEmail
+        );
+
+        if (!authoritativeUser) {
+          await supabaseBrowser.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          clearClientAuthState();
+          return {
+            success: false,
+            error: 'Your account profile was not found. Please contact administration.',
+          };
+        }
+
+        if (!authoritativeUser.is_active) {
+          await supabaseBrowser.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          clearClientAuthState();
+          return {
+            success: false,
+            error: 'Your account is inactive. Please contact administration.',
+          };
+        }
+
+        if (
+          (authoritativeUser.role === 'admin' || authoritativeUser.role === 'teacher') &&
+          !authoritativeUser.is_approved
+        ) {
+          await supabaseBrowser.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          clearClientAuthState();
+          return {
+            success: false,
+            error:
+              'Your account is pending admin approval. Please wait for approval before logging in.',
+          };
+        }
+
+        syncNavigationCookie(authoritativeUser, rememberMe);
+
+        if (mountedRef.current) {
+          setUser(authoritativeUser);
+          setAccessToken(authData.session.access_token);
+        }
+
+        return { success: true, user: authoritativeUser };
+      } catch (err: unknown) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : 'An error occurred during sign in.',
+        };
       }
+    },
+    []
+  );
 
-      // Fallback: try custom API login
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        return { success: false, error: data.error || 'Login failed' };
-      }
-
-      // Store user data
-      const userDataStr = JSON.stringify(data.user);
-      if (rememberMe) {
-        localStorage.setItem('user', userDataStr);
-      } else {
-        sessionStorage.setItem('user', userDataStr);
-      }
-
-      // Also set cookie for middleware/proxy compatibility
-      const fallbackCookieValue = `user=${encodeURIComponent(userDataStr)}; path=/; SameSite=Lax${rememberMe ? '; max-age=2592000' : ''}`;
-      document.cookie = fallbackCookieValue;
-      console.log('[AuthContext] Fallback cookie set, length:', fallbackCookieValue.length);
-
-      setUser(data.user);
-      return { success: true, user: data.user };
-    } catch (error: unknown) {
-      return { success: false, error: error instanceof Error ? error.message : 'An error occurred' };
-    }
-  }, []);
-
-  // Logout function
   const logout = useCallback(async () => {
     try {
-      // Sign out from Supabase Auth
-      const { error } = await supabaseBrowser.auth.signOut();
-      if (error) {
-        console.error('Supabase signOut error:', error);
-      }
+      await supabaseBrowser.auth.signOut();
     } catch (supabaseError) {
-      console.error('Supabase signOut exception:', supabaseError);
+      console.error('[AuthContext] Sign out error:', supabaseError instanceof Error ? supabaseError.message : 'Unknown error');
     }
-    
-    // Always clear local state regardless of Supabase result
-    localStorage.removeItem('user');
-    sessionStorage.removeItem('user');
-    document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
-    
-    setUser(null);
-    
-    // Use window.location for a full page reset
-    window.location.href = '/auth/login';
+
+    clearClientAuthState();
+    if (mountedRef.current) {
+      setUser(null);
+      setAccessToken(null);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.location.href = '/auth/login/';
+    }
   }, []);
 
-  // Check if user has required role
-  const hasRole = useCallback((roles: string | string[]): boolean => {
-    if (!user) return false;
-    const roleArray = Array.isArray(roles) ? roles : [roles];
-    return roleArray.includes(user.role);
-  }, [user]);
+  const hasRole = useCallback(
+    (roles: string | string[]): boolean => {
+      if (!user) return false;
+      const roleArray = Array.isArray(roles) ? roles : [roles];
+      return roleArray.includes(user.role);
+    },
+    [user]
+  );
 
   const value: AuthContextType = {
     user,
+    accessToken,
     isLoading,
-    isAuthenticated: !!user,
+    isAuthenticated: Boolean(user && accessToken),
     login,
     logout,
     checkAuth,
     hasRole,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
@@ -241,7 +324,6 @@ export function useAuth() {
   return context;
 }
 
-// HOC for protecting components
 export function withAuth<P extends object>(
   WrappedComponent: React.ComponentType<P>,
   allowedRoles?: string[]
@@ -253,18 +335,17 @@ export function withAuth<P extends object>(
     useEffect(() => {
       if (!isLoading) {
         if (!isAuthenticated) {
-          router.push('/auth/login');
+          router.push('/auth/login/');
           return;
         }
 
         if (allowedRoles && !hasRole(allowedRoles)) {
-          // Redirect to appropriate dashboard based on role
           if (user?.role === 'admin') {
-            router.push('/dashboard/admin');
+            router.push('/dashboard/admin/');
           } else if (user?.role === 'teacher') {
-            router.push('/dashboard/teacher');
+            router.push('/dashboard/teacher/');
           } else {
-            router.push('/dashboard/student');
+            router.push('/dashboard/student/');
           }
         }
       }
@@ -289,16 +370,15 @@ export function withAuth<P extends object>(
   };
 }
 
-// Role-based redirect helper
 export function getDashboardPath(role: string): string {
   switch (role) {
     case 'admin':
-      return '/dashboard/admin';
+      return '/dashboard/admin/';
     case 'teacher':
-      return '/dashboard/teacher';
+      return '/dashboard/teacher/';
     case 'student':
-      return '/dashboard/student';
+      return '/dashboard/student/';
     default:
-      return '/auth/login';
+      return '/auth/login/';
   }
 }

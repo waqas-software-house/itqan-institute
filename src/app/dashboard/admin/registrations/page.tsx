@@ -17,6 +17,7 @@ import {
   AdminModal,
 } from "@/components/admin";
 import { useAdminRegistrations } from "@/hooks";
+import { authFetch } from "@/lib/api-client";
 import {
   Users,
   GraduationCap,
@@ -167,11 +168,15 @@ function RegistrationsContent() {
   const handleApprove = async (id: string) => {
     setProcessing(id);
     try {
-      const res = await fetch(`/api/admin/registrations/${id}/approve`, { method: 'POST' });
+      const res = await authFetch('/api/admin/registrations/approve', {
+        method: 'POST',
+        body: JSON.stringify({ id, action: 'approve' }),
+        redirectOnUnauthorized: true,
+      });
       if (res.ok) {
         refetch();
       }
-    } catch (_err) {
+    } catch {
       console.error('Failed to approve registration');
     }
     setProcessing(null);
@@ -180,11 +185,15 @@ function RegistrationsContent() {
   const handleReject = async (id: string) => {
     setProcessing(id);
     try {
-      const res = await fetch(`/api/admin/registrations/${id}/reject`, { method: 'POST' });
+      const res = await authFetch('/api/admin/registrations/approve', {
+        method: 'POST',
+        body: JSON.stringify({ id, action: 'reject' }),
+        redirectOnUnauthorized: true,
+      });
       if (res.ok) {
         refetch();
       }
-    } catch (_err) {
+    } catch {
       console.error('Failed to reject registration');
     }
     setProcessing(null);

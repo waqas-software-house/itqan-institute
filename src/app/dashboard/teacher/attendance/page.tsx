@@ -19,7 +19,9 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { useTeacherStudents } from "@/hooks/use-realtime-data";
-import { getCurrentUser, getTeacherProfile } from "@/lib/supabase-browser";
+import { useAuth } from "@/contexts/AuthContext";
+import { getTeacherProfile } from "@/lib/supabase-browser";
+import { authFetch } from "@/lib/api-client";
 
 // Mock data for attendance
 const mockStudents = [
@@ -51,6 +53,7 @@ export default function TeacherAttendancePage() {
 
 function TeacherAttendanceContent() {
   const { isRTL } = useTranslation();
+  const { user } = useAuth();
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedCourse, setSelectedCourse] = useState("all");
@@ -59,10 +62,9 @@ function TeacherAttendanceContent() {
   const [showMaterialModal, setShowMaterialModal] = useState(false);
   const [sessionNotes, setSessionNotes] = useState("");
 
-  // Get teacher ID from profile on mount
+  // Get teacher ID from authenticated user profile on mount
   useEffect(() => {
     async function loadProfile() {
-      const user = getCurrentUser();
       if (user?.id) {
         if (user.role === 'teacher') {
           const profile = await getTeacherProfile(user.id);
@@ -75,7 +77,7 @@ function TeacherAttendanceContent() {
       }
     }
     loadProfile();
-  }, []);
+  }, [user?.id, user?.role]);
 
   // Use real-time hook for teacher students
   const { students: fetchedStudents } = useTeacherStudents(teacherId, selectedCourse === "all" ? undefined : selectedCourse);
@@ -136,10 +138,10 @@ function TeacherAttendanceContent() {
         };
       });
 
-      const response = await fetch('/api/teacher/students', {
+      const response = await authFetch('/api/teacher/students', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ attendance: attendanceData })
+        body: JSON.stringify({ attendance: attendanceData }),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {

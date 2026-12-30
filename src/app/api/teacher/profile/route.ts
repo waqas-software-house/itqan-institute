@@ -1,60 +1,39 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireTeacher } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/teacher/profile - Get teacher profile
 export async function GET(request: Request) {
+  const auth = await requireTeacher(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const { data: teacher, error } = await supabaseAdmin
       .from('teachers')
       .select('*')
-      .eq('user_id', user.id)
-      .single();
+      .eq('user_id', auth.user.id)
+      .maybeSingle();
 
     if (error || !teacher) {
       return NextResponse.json({ error: 'Teacher profile not found' }, { status: 404 });
     }
 
     return NextResponse.json({ profile: teacher });
-
   } catch (error: unknown) {
     console.error('Profile fetch error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to fetch profile';
-    return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
 
 // PUT /api/teacher/profile - Update teacher profile
 export async function PUT(request: Request) {
+  const auth = await requireTeacher(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const { full_name, phone, specialization, bio, credentials, photo_url, whatsapp } = body;
 
@@ -68,34 +47,32 @@ export async function PUT(request: Request) {
         credentials,
         photo_url,
         whatsapp,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
       })
-      .eq('user_id', user.id)
+      .eq('user_id', auth.user.id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!updatedTeacher) {
+      return NextResponse.json({ error: 'Teacher profile not found' }, { status: 404 });
+    }
 
-    // Also update full_name in users table if changed
     if (full_name) {
       await supabaseAdmin
         .from('users')
         .update({ full_name })
-        .eq('id', user.id);
+        .eq('id', auth.user.id);
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       profile: updatedTeacher,
-      message: 'Profile updated successfully'
+      message: 'Profile updated successfully',
     });
-
   } catch (error: unknown) {
     console.error('Profile update error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to update profile';
-    return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

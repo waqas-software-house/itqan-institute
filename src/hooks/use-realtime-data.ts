@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { authFetch } from '@/lib/api-client';
 
 // Generic hook for fetching and subscribing to data
 export function useRealtimeData<T>(
@@ -89,8 +90,8 @@ export function useAdminDashboard() {
     try {
       setLoading(true);
       
-      // Use admin dashboard API with credentials
-      const res = await fetch('/api/admin/dashboard', { credentials: 'include' });
+      // Use centralized authenticated API client with Supabase JWT
+      const res = await authFetch('/api/admin/dashboard', { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error || 'Failed to fetch dashboard');
@@ -171,7 +172,7 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
         ...(status && { status })
       });
       
-      const res = await fetch(`/api/admin/students?${params}`, { credentials: 'include' });
+      const res = await authFetch(`/api/admin/students?${params}`, { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error);
@@ -202,11 +203,10 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
   }, [fetchStudents]);
 
   const createStudent = async (studentData: Record<string, unknown>) => {
-    const res = await fetch('/api/admin/students', {
+    const res = await authFetch('/api/admin/students', {
       method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(studentData)
+      body: JSON.stringify(studentData),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -215,11 +215,10 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
   };
 
   const updateStudent = async (id: string, studentData: Record<string, unknown>) => {
-    const res = await fetch(`/api/admin/students/${id}`, {
+    const res = await authFetch(`/api/admin/students/${id}`, {
       method: 'PUT',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(studentData)
+      body: JSON.stringify(studentData),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -228,9 +227,9 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
   };
 
   const deleteStudent = async (id: string) => {
-    const res = await fetch(`/api/admin/students/${id}`, { 
+    const res = await authFetch(`/api/admin/students/${id}`, {
       method: 'DELETE',
-      credentials: 'include'
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -267,8 +266,8 @@ export function useTeacherDashboard(teacherId: string | null) {
     
     setLoading(true);
     try {
-      // Use API with credentials for proper auth
-      const res = await fetch(`/api/teacher/dashboard?teacherId=${teacherId}`, { credentials: 'include' });
+      // Use centralized authenticated API client with Supabase JWT
+      const res = await authFetch(`/api/teacher/dashboard?teacherId=${teacherId}`, { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error || 'Failed to fetch dashboard');
@@ -334,7 +333,7 @@ export function useTeacherStudents(teacherId: string | null, courseId?: string) 
       const params = new URLSearchParams({ teacherId });
       if (courseId) params.append('courseId', courseId);
       
-      const res = await fetch(`/api/teacher/students?${params}`, { credentials: 'include' });
+      const res = await authFetch(`/api/teacher/students?${params}`, { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error);
@@ -368,11 +367,10 @@ export function useTeacherStudents(teacherId: string | null, courseId?: string) 
   }, [teacherId, fetchStudents]);
 
   const markAttendance = async (attendanceData: Record<string, unknown>) => {
-    const res = await fetch('/api/teacher/students', {
+    const res = await authFetch('/api/teacher/students', {
       method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(attendanceData)
+      body: JSON.stringify(attendanceData),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -395,7 +393,7 @@ export function useStudentDashboard(studentId: string | null) {
     
     setLoading(true);
     try {
-      const res = await fetch(`/api/student/dashboard?studentId=${studentId}`, { credentials: 'include' });
+      const res = await authFetch(`/api/student/dashboard?studentId=${studentId}`, { redirectOnUnauthorized: true });
       if (!res.ok) throw new Error('Failed to fetch student dashboard');
       const data = await res.json();
       
@@ -468,7 +466,7 @@ export function useStudentAttendance(studentId: string | null) {
     
     setLoading(true);
     try {
-      const res = await fetch(`/api/student/attendance?studentId=${studentId}`, { credentials: 'include' });
+      const res = await authFetch(`/api/student/attendance?studentId=${studentId}`, { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error);
@@ -515,7 +513,7 @@ export function useStudentCertificates(studentId: string | null) {
     
     setLoading(true);
     try {
-      const res = await fetch(`/api/student/certificates?studentId=${studentId}`, { credentials: 'include' });
+      const res = await authFetch(`/api/student/certificates?studentId=${studentId}`, { redirectOnUnauthorized: true });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error);
@@ -607,17 +605,8 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
         ...(search && { search })
       });
 
-      // Get user from storage for authorization
-      const storedUser = typeof window !== 'undefined' 
-        ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-        : null;
-      const user = storedUser ? JSON.parse(storedUser) : null;
-
-      const res = await fetch(`/api/admin/registrations?${params}`, {
-        credentials: 'include',
-        headers: {
-          ...(user && { 'Authorization': `Bearer ${storedUser}` })
-        }
+      const res = await authFetch(`/api/admin/registrations?${params}`, {
+        redirectOnUnauthorized: true
       });
       const data = await res.json();
 
@@ -650,18 +639,10 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   }, [fetchRegistrations]);
 
   const createRegistration = async (registrationData: Record<string, unknown>) => {
-    const storedUser = typeof window !== 'undefined' 
-      ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-      : null;
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    const res = await fetch('/api/admin/registrations', {
+    const res = await authFetch('/api/admin/registrations', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(user && { 'Authorization': `Bearer ${JSON.stringify(user)}` })
-      },
-      body: JSON.stringify(registrationData)
+      body: JSON.stringify(registrationData),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -670,18 +651,10 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   };
 
   const updateRegistration = async (id: string, registrationData: Record<string, unknown>) => {
-    const storedUser = typeof window !== 'undefined' 
-      ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-      : null;
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    const res = await fetch('/api/admin/registrations', {
+    const res = await authFetch('/api/admin/registrations', {
       method: 'PUT',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(user && { 'Authorization': `Bearer ${JSON.stringify(user)}` })
-      },
-      body: JSON.stringify({ id, ...registrationData })
+      body: JSON.stringify({ id, ...registrationData }),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -690,16 +663,9 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   };
 
   const deleteRegistration = async (id: string) => {
-    const storedUser = typeof window !== 'undefined' 
-      ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-      : null;
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    const res = await fetch(`/api/admin/registrations?id=${id}`, {
+    const res = await authFetch(`/api/admin/registrations?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      credentials: 'include',
-      headers: {
-        ...(user && { 'Authorization': `Bearer ${JSON.stringify(user)}` })
-      }
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -708,18 +674,10 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   };
 
   const approveRegistration = async (id: string, adminId: string, notes?: string) => {
-    const storedUser = typeof window !== 'undefined' 
-      ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-      : null;
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    const res = await fetch('/api/admin/registrations/approve', {
+    const res = await authFetch('/api/admin/registrations/approve', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(user && { 'Authorization': `Bearer ${JSON.stringify(user)}` })
-      },
-      body: JSON.stringify({ id, action: 'approve', adminId, adminNotes: notes })
+      body: JSON.stringify({ id, action: 'approve', adminId, adminNotes: notes }),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
@@ -728,18 +686,10 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   };
 
   const rejectRegistration = async (id: string, adminId: string, notes?: string) => {
-    const storedUser = typeof window !== 'undefined' 
-      ? localStorage.getItem('user') || sessionStorage.getItem('user') 
-      : null;
-    const user = storedUser ? JSON.parse(storedUser) : null;
-    const res = await fetch('/api/admin/registrations/approve', {
+    const res = await authFetch('/api/admin/registrations/approve', {
       method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(user && { 'Authorization': `Bearer ${JSON.stringify(user)}` })
-      },
-      body: JSON.stringify({ id, action: 'reject', adminId, adminNotes: notes })
+      body: JSON.stringify({ id, action: 'reject', adminId, adminNotes: notes }),
+      redirectOnUnauthorized: true
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);

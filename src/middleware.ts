@@ -23,27 +23,20 @@ export function middleware(request: NextRequest) {
 
   // Check if accessing dashboard
   if (pathname.startsWith('/dashboard')) {
-    // Get user from cookies
+    // Get non-authoritative navigation cookie (real auth is verified by AuthContext & API JWT checks)
     const userCookie = request.cookies.get('user')?.value;
-    
-    console.log('[Middleware] Dashboard access:', pathname, 'Cookie exists:', !!userCookie);
-    
     let user: { role?: string } | null = null;
     
     if (userCookie) {
       try {
         user = JSON.parse(decodeURIComponent(userCookie));
-        console.log('[Middleware] User object keys:', user ? Object.keys(user) : []);
-        console.log('[Middleware] User found:', (user as any)?.email, 'Role:', user?.role, 'ID:', (user as any)?.id);
-      } catch (e) {
-        console.error('[Middleware] Invalid cookie:', e);
-        console.log('[Middleware] Cookie value (first 200 chars):', userCookie?.substring(0, 200));
+      } catch {
+        // Invalid cookie — treat as unauthenticated
       }
     }
 
     // No user found - redirect to login without error param
     if (!user) {
-      console.log('[Middleware] No user, redirecting to login');
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
@@ -55,15 +48,21 @@ export function middleware(request: NextRequest) {
   // For API routes, check authentication
   if (pathname.startsWith('/api/')) {
     // Allow public API routes
-    const publicApiRoutes = ['/api/auth/login', '/api/auth/register', '/api/admissions', '/api/courses', '/api/seed', '/api/register'];
+    const publicApiRoutes = ['/api/auth/login', '/api/auth/register', '/api/admissions', '/api/courses', '/api/register'];
     if (publicApiRoutes.some(route => pathname === route || pathname.startsWith(route))) {
       return NextResponse.next();
     }
 
-    // Check for authorization
-    const userCookie = request.cookies.get('user')?.value;
-    
-    if (!userCookie && pathname.startsWith('/api/admin')) {
+    // Require a Bearer token header on role-protected API routes; each route handler
+    // independently verifies the Supabase Auth JWT and database role/approval status.
+    const isRoleProtected =
+      pathname.startsWith('/api/admin') ||
+      pathname.startsWith('/api/teacher') ||
+      pathname.startsWith('/api/student');
+    const authHeader = request.headers.get('authorization');
+    const hasBearerToken = Boolean(authHeader && authHeader.startsWith('Bearer '));
+
+    if (isRoleProtected && !hasBearerToken) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

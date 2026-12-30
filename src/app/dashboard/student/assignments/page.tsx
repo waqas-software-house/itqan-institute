@@ -5,7 +5,8 @@ import { motion } from "framer-motion";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { StudentRoute } from "@/components/auth/ProtectedRoute";
 import { useTranslation } from "@/hooks/use-translation";
-import { getCurrentUser } from "@/lib/supabase-browser";
+import { useAuth } from "@/contexts/AuthContext";
+import { authFetch } from "@/lib/api-client";
 import {
   ClipboardList,
   Upload,
@@ -47,7 +48,7 @@ export default function StudentAssignmentsPage() {
 
 function StudentAssignmentsContent() {
   const { t, isRTL } = useTranslation();
-  const [studentId, setStudentId] = useState<string | null>(null);
+  const { user, isAuthenticated } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
@@ -56,22 +57,27 @@ function StudentAssignmentsContent() {
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (user?.id) {
-      setStudentId(user.id);
-      fetchAssignments(user.id);
+    if (user?.id && isAuthenticated) {
+      fetchAssignments();
+    } else if (!user?.id) {
+      setIsLoading(false);
     }
-  }, []);
+  }, [user?.id, isAuthenticated]);
 
-  const fetchAssignments = async (id: string) => {
+  const fetchAssignments = async () => {
     try {
-      const response = await fetch(`/api/student/assignments?studentId=${id}`);
-      if (!response.ok) throw new Error('Failed to fetch assignments');
+      const response = await authFetch('/api/student/assignments', {
+        redirectOnUnauthorized: true,
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to fetch assignments');
+      }
       const data = await response.json();
       setAssignments(data.assignments || []);
     } catch (error) {
       console.error('Error fetching assignments:', error);
-      toast.error('Failed to load assignments');
+      toast.error(error instanceof Error ? error.message : 'Failed to load assignments');
     } finally {
       setIsLoading(false);
     }
@@ -84,29 +90,29 @@ function StudentAssignmentsContent() {
   };
 
   const handleUpload = async () => {
-    if (!uploadFile || !selectedAssignment || !studentId) return;
+    if (!uploadFile || !selectedAssignment || !user?.id) return;
 
     setIsUploading(true);
     try {
       const formData = new FormData();
       formData.append('file', uploadFile);
       formData.append('assignmentId', selectedAssignment.id);
-      formData.append('studentId', studentId);
 
-      const response = await fetch('/api/student/assignments/submit', {
+      const response = await authFetch('/api/student/assignments/submit', {
         method: 'POST',
         body: formData,
+        redirectOnUnauthorized: true,
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to submit assignment');
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || error.error || 'Failed to submit assignment');
       }
 
       toast.success('Assignment submitted successfully');
       setIsUploadModalOpen(false);
       setUploadFile(null);
-      fetchAssignments(studentId);
+      fetchAssignments();
     } catch (error: unknown) {
       console.error('Error submitting assignment:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to submit assignment');

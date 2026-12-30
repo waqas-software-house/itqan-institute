@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { usePaginatedData, useAdminMutation } from './use-admin-data';
+import { authFetch } from '@/lib/api-client';
 
 export interface Teacher {
   id: string;
@@ -25,19 +26,24 @@ export function useTeachers(initialPage = 1, initialLimit = 10) {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
-      ...(search && { search })
+      ...(search && { search }),
     });
 
-    const res = await fetch(`/api/admin/teachers?${params}`, { credentials: 'include' });
-    if (!res.ok) throw new Error('Failed to fetch teachers');
-    
+    const res = await authFetch(`/api/admin/teachers?${params}`, {
+      redirectOnUnauthorized: true,
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Failed to fetch teachers');
+    }
+
     const data = await res.json();
     return { data: data.teachers || [], total: data.total || 0 };
   }, []);
 
   return usePaginatedData<Teacher>('teachers', fetchTeachers, {
     initialPage,
-    initialLimit
+    initialLimit,
   });
 }
 
@@ -49,13 +55,15 @@ export function useTeacherMutations() {
   const createTeacher = async (teacherData: Partial<Teacher>) => {
     return createMutation.mutate(
       async () => {
-        const res = await fetch('/api/admin/teachers', {
+        const res = await authFetch('/api/admin/teachers', {
           method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(teacherData)
+          body: JSON.stringify(teacherData),
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to create teacher');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to create teacher');
+        }
         return res.json();
       },
       { successMessage: 'Teacher created successfully' }
@@ -65,13 +73,15 @@ export function useTeacherMutations() {
   const updateTeacher = async (id: string, teacherData: Partial<Teacher>) => {
     return updateMutation.mutate(
       async () => {
-        const res = await fetch(`/api/admin/teachers/${id}`, {
+        const res = await authFetch(`/api/admin/teachers/${id}`, {
           method: 'PUT',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(teacherData)
+          body: JSON.stringify(teacherData),
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to update teacher');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to update teacher');
+        }
         return res.json();
       },
       { successMessage: 'Teacher updated successfully' }
@@ -81,11 +91,14 @@ export function useTeacherMutations() {
   const deleteTeacher = async (id: string) => {
     return deleteMutation.mutate(
       async () => {
-        const res = await fetch(`/api/admin/teachers/${id}`, {
+        const res = await authFetch(`/api/admin/teachers/${id}`, {
           method: 'DELETE',
-          credentials: 'include'
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to delete teacher');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to delete teacher');
+        }
       },
       { successMessage: 'Teacher deleted successfully' }
     );
@@ -97,6 +110,6 @@ export function useTeacherMutations() {
     deleteTeacher,
     isCreating: createMutation.loading,
     isUpdating: updateMutation.loading,
-    isDeleting: deleteMutation.loading
+    isDeleting: deleteMutation.loading,
   };
 }

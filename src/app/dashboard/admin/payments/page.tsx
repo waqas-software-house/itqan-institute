@@ -23,6 +23,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { usePaginatedData } from "@/hooks";
+import { authFetch } from "@/lib/api-client";
 
 interface Payment {
   id: string;
@@ -72,10 +73,13 @@ export default function PaymentsPage() {
 
 const fetchPayments = async (page: number, limit: number, search: string) => {
   const params = new URLSearchParams({ page: page.toString(), limit: limit.toString(), ...(search && { search }) });
-  const res = await fetch(`/api/admin/payments?${params}`, { credentials: 'include' });
-  if (!res.ok) throw new Error('Failed to fetch payments');
+  const res = await authFetch(`/api/admin/payments?${params}`, { redirectOnUnauthorized: true });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || 'Failed to fetch payments');
+  }
   const data = await res.json();
-  return { data: data.payments || [], total: data.pagination?.total || 0 };
+  return { data: data.payments || [], total: data.total ?? data.pagination?.total ?? 0 };
 };
 
 function PaymentsContent() {

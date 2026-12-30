@@ -1,20 +1,28 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireTeacher, isValidUuid } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 
 // GET /api/teacher/dashboard - Get teacher dashboard data
 export async function GET(request: Request) {
-  try {
-    // Check environment variables
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.error('Missing Supabase environment variables');
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
-    }
+  const auth = await requireTeacher(request);
+  if (auth.errorResponse) return auth.errorResponse;
 
+  try {
     const { searchParams } = new URL(request.url);
-    const teacherId = searchParams.get('teacherId');
+    const requestedTeacherId = searchParams.get('teacherId');
+
+    let teacherId: string | null = null;
+    if (auth.user.role === 'admin' && requestedTeacherId) {
+      if (!isValidUuid(requestedTeacherId)) {
+        return NextResponse.json({ error: 'Invalid teacher ID' }, { status: 400 });
+      }
+      teacherId = requestedTeacherId;
+    } else {
+      teacherId = auth.user.teacherId;
+    }
 
     if (!teacherId) {
       return NextResponse.json(

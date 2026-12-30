@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/sessions - Get all live class sessions
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
     const courseId = searchParams.get('courseId');
@@ -69,6 +72,8 @@ export async function GET(request: Request) {
 
 // POST /api/admin/sessions - Create a new live class session
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const {

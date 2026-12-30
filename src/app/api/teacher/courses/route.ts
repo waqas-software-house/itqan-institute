@@ -1,66 +1,32 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireTeacher } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/teacher/courses - Get courses assigned to the teacher
 export async function GET(request: Request) {
+  const auth = await requireTeacher(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
-    // Get auth from cookie or header
-    let userId: string | null = null;
-    
-    const cookieHeader = request.headers.get('cookie');
-    if (cookieHeader) {
-      const userCookie = cookieHeader.split(';').find(c => c.trim().startsWith('user='));
-      if (userCookie) {
-        try {
-          const cookieValue = decodeURIComponent(userCookie.split('=')[1]);
-          const cookieUser = JSON.parse(cookieValue);
-          if (cookieUser?.id) userId = cookieUser.id;
-        } catch { /* invalid cookie */ }
-      }
-    }
-    
-    if (!userId) {
-      const authHeader = request.headers.get('authorization');
-      if (authHeader?.startsWith('Bearer ')) {
-        const token = authHeader.split(' ')[1];
-        try {
-          const userData = JSON.parse(token);
-          if (userData?.id) userId = userData.id;
-        } catch {
-          const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-          if (!authError && user) userId = user.id;
-        }
-      }
-    }
-
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: teacher } = await supabaseAdmin
-      .from('teachers')
-      .select('id')
-      .eq('user_id', userId)
-      .single();
-
-    if (!teacher) {
+    if (!auth.user.teacherId && auth.user.role !== 'admin') {
       return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
     }
 
-    const { data: courses, error } = await supabaseAdmin
-      .from('courses')
-      .select('*')
-      .eq('teacher_id', teacher.id);
+    let query = supabaseAdmin.from('courses').select('*');
+    if (auth.user.teacherId) {
+      query = query.eq('teacher_id', auth.user.teacherId);
+    }
+
+    const { data: courses, error } = await query;
 
     if (error) throw error;
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       courses: courses || [],
-      count: courses?.length || 0
+      count: courses?.length || 0,
     });
-
   } catch (error: unknown) {
     console.error('Teacher courses fetch error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to fetch courses';

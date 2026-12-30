@@ -20,6 +20,7 @@ import {
   Search
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
+import { authFetch } from "@/lib/api-client";
 
 interface Course {
   id: string;
@@ -89,26 +90,26 @@ function LiveClassesContent() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch sessions
-      const sessionsRes = await fetch('/api/admin/sessions', { credentials: 'include' });
+      // Fetch sessions, courses, and teachers in parallel with authenticated JWT
+      const [sessionsRes, coursesRes, teachersRes] = await Promise.all([
+        authFetch('/api/admin/sessions', { redirectOnUnauthorized: true }),
+        authFetch('/api/admin/courses', { redirectOnUnauthorized: true }),
+        authFetch('/api/admin/teachers', { redirectOnUnauthorized: true }),
+      ]);
+
       if (sessionsRes.ok) {
         const data = await sessionsRes.json();
         setSessions(data.sessions || []);
       } else {
-        const errorData = await sessionsRes.json();
-        console.error('Sessions fetch error:', errorData);
+        const errorData = await sessionsRes.json().catch(() => ({}));
         setError(`Failed to load sessions: ${errorData.details || errorData.error || 'Unknown error'}`);
       }
 
-      // Fetch courses
-      const coursesRes = await fetch('/api/admin/courses', { credentials: 'include' });
       if (coursesRes.ok) {
         const data = await coursesRes.json();
         setCourses(data.courses || []);
       }
 
-      // Fetch teachers
-      const teachersRes = await fetch('/api/admin/teachers', { credentials: 'include' });
       if (teachersRes.ok) {
         const data = await teachersRes.json();
         setTeachers(data.teachers || []);
@@ -150,11 +151,10 @@ function LiveClassesContent() {
     console.log('Submitting session data:', JSON.stringify(submitData, null, 2));
 
     try {
-      const response = await fetch('/api/admin/sessions', {
+      const response = await authFetch('/api/admin/sessions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(submitData)
+        body: JSON.stringify(submitData),
+        redirectOnUnauthorized: true
       });
 
       if (!response.ok) {
@@ -186,9 +186,9 @@ function LiveClassesContent() {
     if (!confirm('Are you sure you want to delete this live class?')) return;
 
     try {
-      const response = await fetch(`/api/admin/sessions/${id}`, {
+      const response = await authFetch(`/api/admin/sessions/${id}`, {
         method: 'DELETE',
-        credentials: 'include'
+        redirectOnUnauthorized: true
       });
 
       if (!response.ok) {

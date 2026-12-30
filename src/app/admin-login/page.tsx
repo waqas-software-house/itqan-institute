@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { login, isAuthenticated, user } = useAuth();
+  const { login, logout, isAuthenticated, user } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
@@ -46,8 +46,9 @@ export default function AdminLoginPage() {
         throw new Error(result.error || 'Login failed');
       }
 
-      // Check if user is admin
+      // Check if user is admin — sign out non-admins immediately
       if (result.user.role !== 'admin') {
+        await logout();
         throw new Error('Access denied. Admin privileges required.');
       }
 
@@ -198,12 +199,12 @@ export default function AdminLoginPage() {
                   Remember me
                 </span>
               </label>
-              <a
-                href="#"
+              <Link
+                href="/auth/forgot-password"
                 className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
               >
                 Forgot password?
-              </a>
+              </Link>
             </div>
 
             {/* Submit Button */}

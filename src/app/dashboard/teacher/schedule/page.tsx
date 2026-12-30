@@ -20,7 +20,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
 
 export default function TeacherSchedulePage() {
   return (
@@ -68,19 +68,12 @@ function TeacherScheduleContent() {
 
   const fetchSchedule = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setLoading(false);
-        return;
-      }
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      const response = await fetch('/api/teacher/schedule', {
-        credentials: 'include',
-        headers: { 'Authorization': `Bearer ${session.access_token}` },
-        signal: controller.signal
+      const response = await authFetch('/api/teacher/schedule', {
+        signal: controller.signal,
+        redirectOnUnauthorized: true,
       });
       clearTimeout(timeoutId);
 

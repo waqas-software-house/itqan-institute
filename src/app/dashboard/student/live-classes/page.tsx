@@ -15,6 +15,7 @@ import {
   GraduationCap
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { authFetch } from "@/lib/api-client";
 
 interface LiveSession {
   id: string;
@@ -41,20 +42,22 @@ export default function StudentLiveClassesPage() {
 }
 
 function LiveClassesContent() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [sessions, setSessions] = useState<LiveSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const fetchSessions = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      const response = await fetch(`/api/student/sessions?userId=${user?.id}`, {
-        credentials: 'include'
+      const response = await authFetch('/api/student/sessions', {
+        redirectOnUnauthorized: true,
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch sessions');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to fetch sessions');
       }
 
       const data = await response.json();
@@ -64,13 +67,13 @@ function LiveClassesContent() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, []);
 
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && isAuthenticated) {
       fetchSessions();
     }
-  }, [user?.id, fetchSessions]);
+  }, [user?.id, isAuthenticated, fetchSessions]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

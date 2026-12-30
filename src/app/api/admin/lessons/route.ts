@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 import { type TeacherRef, type CourseRef, getJoinValue } from '@/types/supabase';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/lessons - Get all recorded lessons
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
     const courseId = searchParams.get('courseId');
@@ -78,6 +81,8 @@ export async function GET(request: Request) {
 
 // POST /api/admin/lessons - Create a new recorded lesson
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const {

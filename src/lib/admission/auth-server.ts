@@ -1,15 +1,47 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export type AppRole = "admin" | "teacher" | "student";
+
 export interface AuthenticatedAdmin {
   id: string;
   email: string;
   role: "admin";
 }
 
+export interface AuthenticatedTeacher {
+  id: string;
+  email: string;
+  role: "teacher" | "admin";
+  teacherId: string | null;
+}
+
+export interface AuthenticatedStudent {
+  id: string;
+  email: string;
+  role: "student" | "admin";
+  studentId: string | null;
+}
+
 export type AdminAuthResult =
   | { admin: AuthenticatedAdmin; errorResponse?: never }
   | { admin?: never; errorResponse: NextResponse };
+
+export type TeacherAuthResult =
+  | { user: AuthenticatedTeacher; errorResponse?: never }
+  | { user?: never; errorResponse: NextResponse };
+
+export type StudentAuthResult =
+  | { user: AuthenticatedStudent; errorResponse?: never }
+  | { user?: never; errorResponse: NextResponse };
+
+interface VerifiedIdentity {
+  id: string;
+  email: string;
+  role: AppRole;
+  isActive: boolean;
+  isApproved: boolean;
+}
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -19,12 +51,30 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export function isValidUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
 /**
- * Verifies a real Supabase Auth JWT from Authorization: Bearer <token>
- * and checks admin role strictly in the database (`profiles` or `users`).
- * Never trusts plain JSON tokens or client-writable cookies.
+ * Escapes PostgREST filter metacharacters before interpolating user input into `.or(...)`.
  */
-export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
+export function sanitizeFilterTerm(input: string): string {
+  return input.replace(/[%_,().\\"'`]/g, "").trim().slice(0, 100);
+}
+
+/**
+ * Verifies a real Supabase Auth JWT from `Authorization: Bearer <token>` and
+ * loads authoritative role/status flags from `profiles` (or legacy `users`).
+ * Never trusts plain JSON tokens, query parameters, or client-writable cookies.
+ */
+async function authenticateBearer(
+  request: Request
+): Promise<
+  | { identity: VerifiedIdentity; errorResponse?: never }
+  | { identity?: never; errorResponse: NextResponse }
+> {
   if (!isSupabaseConfigured()) {
     return {
       errorResponse: NextResponse.json(
@@ -69,52 +119,47 @@ export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
       };
     }
 
-    // Check `profiles` first (new schema)
+    // Check `profiles` first (unified schema)
     const { data: profile } = await supabaseAdmin
       .from("profiles")
       .select("id, email, role, is_active, is_approved")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (
-      profile &&
-      profile.role === "admin" &&
-      profile.is_active === true &&
-      profile.is_approved === true
-    ) {
+    if (profile && (profile.role === "admin" || profile.role === "teacher" || profile.role === "student")) {
       return {
-        admin: {
+        identity: {
           id: profile.id,
           email: profile.email || user.email || "",
-          role: "admin",
+          role: profile.role,
+          isActive: profile.is_active === true,
+          isApproved: profile.is_approved === true,
         },
       };
     }
 
-    // Fallback check against existing `users` table for legacy admin accounts
+    // Fallback check against legacy `users` table
     const { data: legacyUser } = await supabaseAdmin
       .from("users")
       .select("id, email, role, is_active")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (
-      legacyUser &&
-      legacyUser.role === "admin" &&
-      legacyUser.is_active === true
-    ) {
+    if (legacyUser && (legacyUser.role === "admin" || legacyUser.role === "teacher" || legacyUser.role === "student")) {
       return {
-        admin: {
+        identity: {
           id: legacyUser.id,
           email: legacyUser.email || user.email || "",
-          role: "admin",
+          role: legacyUser.role,
+          isActive: legacyUser.is_active === true,
+          isApproved: legacyUser.is_active === true,
         },
       };
     }
 
     return {
       errorResponse: NextResponse.json(
-        { error: "Forbidden — admin access required." },
+        { error: "Forbidden — account role not found." },
         { status: 403 }
       ),
     };
@@ -128,8 +173,118 @@ export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
   }
 }
 
-export function isValidUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value
-  );
+export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
+  const auth = await authenticateBearer(request);
+  if (auth.errorResponse) {
+    return { errorResponse: auth.errorResponse };
+  }
+
+  const { identity } = auth;
+  if (identity.role !== "admin" || !identity.isActive || !identity.isApproved) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Forbidden — admin access required." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return {
+    admin: {
+      id: identity.id,
+      email: identity.email,
+      role: "admin",
+    },
+  };
+}
+
+export async function requireTeacher(request: Request): Promise<TeacherAuthResult> {
+  const auth = await authenticateBearer(request);
+  if (auth.errorResponse) {
+    return { errorResponse: auth.errorResponse };
+  }
+
+  const { identity } = auth;
+  const isAdmin =
+    identity.role === "admin" && identity.isActive && identity.isApproved;
+  const isApprovedTeacher =
+    identity.role === "teacher" && identity.isActive && identity.isApproved;
+
+  if (!isAdmin && !isApprovedTeacher) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Forbidden — approved teacher access required." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const { data: teacher } = await supabaseAdmin
+    .from("teachers")
+    .select("id")
+    .eq("user_id", identity.id)
+    .maybeSingle();
+
+  if (!teacher && !isAdmin) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Teacher profile not found." },
+        { status: 404 }
+      ),
+    };
+  }
+
+  return {
+    user: {
+      id: identity.id,
+      email: identity.email,
+      role: isAdmin ? "admin" : "teacher",
+      teacherId: teacher?.id ?? null,
+    },
+  };
+}
+
+export async function requireStudent(request: Request): Promise<StudentAuthResult> {
+  const auth = await authenticateBearer(request);
+  if (auth.errorResponse) {
+    return { errorResponse: auth.errorResponse };
+  }
+
+  const { identity } = auth;
+  const isAdmin =
+    identity.role === "admin" && identity.isActive && identity.isApproved;
+  const isActiveStudent = identity.role === "student" && identity.isActive;
+
+  if (!isAdmin && !isActiveStudent) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Forbidden — student access required." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  let { data: student } = await supabaseAdmin
+    .from("students")
+    .select("id")
+    .eq("user_id", identity.id)
+    .maybeSingle();
+
+  if (!student) {
+    const fallback = await supabaseAdmin
+      .from("students")
+      .select("id")
+      .eq("id", identity.id)
+      .maybeSingle();
+    student = fallback.data;
+  }
+
+  return {
+    user: {
+      id: identity.id,
+      email: identity.email,
+      role: isAdmin ? "admin" : "student",
+      studentId: student?.id ?? null,
+    },
+  };
 }

@@ -17,6 +17,7 @@ import {
   X
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
+import { authFetch } from "@/lib/api-client";
 
 interface Student {
   id: string;
@@ -82,22 +83,25 @@ function AssignmentsContent() {
     setLoading(true);
     setError("");
     try {
-      // Fetch students
-      const studentsRes = await fetch('/api/admin/students?status=active', { credentials: 'include' });
+      const [studentsRes, coursesRes, enrollmentsRes] = await Promise.all([
+        authFetch('/api/admin/students?status=active', { redirectOnUnauthorized: true }),
+        authFetch('/api/admin/courses', { redirectOnUnauthorized: true }),
+        authFetch('/api/admin/enrollments', { redirectOnUnauthorized: true }),
+      ]);
+
       if (studentsRes.ok) {
         const studentsData = await studentsRes.json();
         setStudents(studentsData.students || []);
+      } else {
+        const errData = await studentsRes.json().catch(() => ({}));
+        setError(errData.error || 'Failed to load students');
       }
-      
-      // Fetch courses
-      const coursesRes = await fetch('/api/admin/courses', { credentials: 'include' });
+
       if (coursesRes.ok) {
         const coursesData = await coursesRes.json();
         setCourses(coursesData.courses || []);
       }
-      
-      // Fetch enrollments
-      const enrollmentsRes = await fetch('/api/admin/enrollments', { credentials: 'include' });
+
       if (enrollmentsRes.ok) {
         const enrollmentsData = await enrollmentsRes.json();
         setEnrollments(enrollmentsData.enrollments || []);
@@ -117,14 +121,13 @@ function AssignmentsContent() {
     setSuccess("");
     
     try {
-      const response = await fetch('/api/admin/enrollments', {
+      const response = await authFetch('/api/admin/enrollments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
           student_id: selectedStudent.id,
           course_ids: selectedCourses
-        })
+        }),
+        redirectOnUnauthorized: true
       });
       
       if (!response.ok) {
@@ -149,9 +152,9 @@ function AssignmentsContent() {
     
     setProcessing(true);
     try {
-      const response = await fetch(`/api/admin/enrollments/${enrollmentId}`, {
+      const response = await authFetch(`/api/admin/enrollments/${enrollmentId}`, {
         method: 'DELETE',
-        credentials: 'include'
+        redirectOnUnauthorized: true
       });
       
       if (!response.ok) {

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin, sanitizeFilterTerm } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/teachers - Get all teachers
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
@@ -20,7 +23,10 @@ export async function GET(request: Request) {
 
     if (status) query = query.eq('status', status);
     if (search) {
-      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,specialization.ilike.%${search}%`);
+      const safeSearch = sanitizeFilterTerm(search);
+      if (safeSearch) {
+        query = query.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,specialization.ilike.%${safeSearch}%`);
+      }
     }
 
     const { data, error, count } = await query;
@@ -47,6 +53,8 @@ export async function GET(request: Request) {
 
 // POST /api/admin/teachers - Create a new teacher
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const { email, full_name, specialization, qualifications, status } = body;

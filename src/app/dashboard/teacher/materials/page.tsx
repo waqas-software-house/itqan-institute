@@ -18,7 +18,8 @@ import {
   ChevronUp
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
+import { toast } from "react-hot-toast";
 
 export default function TeacherMaterialsPage() {
   return (
@@ -48,24 +49,17 @@ function TeacherMaterialsContent() {
 
   const fetchMaterials = useCallback(async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setLoading(false);
-        return;
-      }
-
       let url = '/api/teacher/materials';
       if (selectedCourse) {
-        url += `?course_id=${selectedCourse}`;
+        url += `?course_id=${encodeURIComponent(selectedCourse)}`;
       }
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      const response = await fetch(url, {
-        credentials: 'include',
-        headers: { 'Authorization': `Bearer ${session.access_token}` },
-        signal: controller.signal
+      const response = await authFetch(url, {
+        signal: controller.signal,
+        redirectOnUnauthorized: true,
       });
       clearTimeout(timeoutId);
 
@@ -85,12 +79,8 @@ function TeacherMaterialsContent() {
 
   const fetchCourses = useCallback(async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/courses', {
-        credentials: 'include',
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/courses', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -103,8 +93,7 @@ function TeacherMaterialsContent() {
   }, []);
 
   useEffect(() => {
-    fetchMaterials();
-    fetchCourses();
+    Promise.all([fetchMaterials(), fetchCourses()]);
   }, [fetchMaterials, fetchCourses]);
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -112,25 +101,23 @@ function TeacherMaterialsContent() {
     setUploading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/materials', {
+      const response = await authFetch('/api/teacher/materials', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         setShowUploadModal(false);
         setFormData({ title: "", description: "", course_id: "", file_url: "", file_type: "pdf" });
         fetchMaterials();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to upload material');
       }
     } catch (error) {
       console.error('Upload error:', error);
+      toast.error('Failed to upload material');
     } finally {
       setUploading(false);
     }
@@ -140,19 +127,20 @@ function TeacherMaterialsContent() {
     if (!confirm(t("teacher.materials.confirmDelete") || "Are you sure you want to delete this material?")) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/materials?id=${materialId}`, {
+      const response = await authFetch(`/api/teacher/materials?id=${encodeURIComponent(materialId)}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         fetchMaterials();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to delete material');
       }
     } catch (error) {
       console.error('Delete error:', error);
+      toast.error('Failed to delete material');
     }
   };
 

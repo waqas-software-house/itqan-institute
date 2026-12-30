@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 import { type StudentRef, type CourseRef, getJoinValue } from '@/types/supabase';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/enrollments - Get all enrollments with student and course details
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { data: enrollments, error } = await supabaseAdmin
       .from('enrollments')
@@ -51,6 +54,8 @@ export async function GET() {
 
 // POST /api/admin/enrollments - Create new enrollments for a student
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { student_id, course_ids } = await request.json();
 

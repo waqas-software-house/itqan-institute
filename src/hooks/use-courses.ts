@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { usePaginatedData, useAdminMutation } from './use-admin-data';
+import { authFetch } from '@/lib/api-client';
 
 export interface Course {
   id: string;
@@ -37,19 +38,24 @@ export function useCourses(initialPage = 1, initialLimit = 10) {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
-      ...(search && { search })
+      ...(search && { search }),
     });
 
-    const res = await fetch(`/api/admin/courses?${params}`, { credentials: 'include' });
-    if (!res.ok) throw new Error('Failed to fetch courses');
-    
+    const res = await authFetch(`/api/admin/courses?${params}`, {
+      redirectOnUnauthorized: true,
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Failed to fetch courses');
+    }
+
     const data = await res.json();
     return { data: data.courses || [], total: data.total || 0 };
   }, []);
 
   return usePaginatedData<Course>('courses', fetchCourses, {
     initialPage,
-    initialLimit
+    initialLimit,
   });
 }
 
@@ -61,13 +67,15 @@ export function useCourseMutations() {
   const createCourse = async (courseData: Partial<Course>) => {
     return createMutation.mutate(
       async () => {
-        const res = await fetch('/api/admin/courses', {
+        const res = await authFetch('/api/admin/courses', {
           method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(courseData)
+          body: JSON.stringify(courseData),
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to create course');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to create course');
+        }
         return res.json();
       },
       { successMessage: 'Course created successfully' }
@@ -77,13 +85,15 @@ export function useCourseMutations() {
   const updateCourse = async (id: string, courseData: Partial<Course>) => {
     return updateMutation.mutate(
       async () => {
-        const res = await fetch(`/api/admin/courses/${id}`, {
+        const res = await authFetch('/api/admin/courses', {
           method: 'PUT',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(courseData)
+          body: JSON.stringify({ id, ...courseData }),
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to update course');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to update course');
+        }
         return res.json();
       },
       { successMessage: 'Course updated successfully' }
@@ -93,11 +103,14 @@ export function useCourseMutations() {
   const deleteCourse = async (id: string) => {
     return deleteMutation.mutate(
       async () => {
-        const res = await fetch(`/api/admin/courses/${id}`, {
+        const res = await authFetch(`/api/admin/courses?id=${encodeURIComponent(id)}`, {
           method: 'DELETE',
-          credentials: 'include'
+          redirectOnUnauthorized: true,
         });
-        if (!res.ok) throw new Error('Failed to delete course');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to delete course');
+        }
       },
       { successMessage: 'Course deleted successfully' }
     );
@@ -109,6 +122,6 @@ export function useCourseMutations() {
     deleteCourse,
     isCreating: createMutation.loading,
     isUpdating: updateMutation.loading,
-    isDeleting: deleteMutation.loading
+    isDeleting: deleteMutation.loading,
   };
 }

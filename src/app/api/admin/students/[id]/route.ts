@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 
 // DELETE /api/admin/students/[id] - Delete a student
 export async function DELETE(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     // Extract ID from URL pathname
     const url = new URL(request.url);
@@ -80,6 +83,8 @@ export async function DELETE(request: Request) {
 
 // PUT /api/admin/students/[id] - Update a student
 export async function PUT(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     // Extract ID from URL pathname
     const url = new URL(request.url);

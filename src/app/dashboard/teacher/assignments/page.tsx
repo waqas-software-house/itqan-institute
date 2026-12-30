@@ -16,7 +16,8 @@ import {
   Edit2
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
+import { toast } from "react-hot-toast";
 
 export default function TeacherAssignmentsPage() {
   return (
@@ -53,37 +54,30 @@ function TeacherAssignmentsContent() {
   });
 
   useEffect(() => {
-    fetchAssignments();
-    fetchCourses();
+    Promise.all([fetchAssignments(), fetchCourses()]);
   }, []);
 
   const fetchAssignments = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/assignments', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/assignments', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         const data = await response.json();
         setAssignments(data.assignments || []);
       }
-      setLoading(false);
     } catch (error) {
       console.error('Assignments fetch error:', error);
+    } finally {
       setLoading(false);
     }
   };
 
   const fetchCourses = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/courses', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/courses', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -97,11 +91,8 @@ function TeacherAssignmentsContent() {
 
   const fetchSubmissions = async (assignmentId: string) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/submissions?assignment_id=${assignmentId}`, {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch(`/api/teacher/submissions?assignment_id=${encodeURIComponent(assignmentId)}`, {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -118,25 +109,23 @@ function TeacherAssignmentsContent() {
     setSaving(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/assignments', {
+      const response = await authFetch('/api/teacher/assignments', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         setShowCreateModal(false);
         setFormData({ title: "", description: "", instructions: "", course_id: "", due_date: "", max_marks: 100 });
         fetchAssignments();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to create assignment');
       }
     } catch (error) {
       console.error('Create error:', error);
+      toast.error('Failed to create assignment');
     } finally {
       setSaving(false);
     }
@@ -147,20 +136,14 @@ function TeacherAssignmentsContent() {
     if (!gradingSubmission) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/submissions', {
+      const response = await authFetch('/api/teacher/submissions', {
         method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
           submission_id: gradingSubmission.id,
           marks: gradeData.marks,
           feedback: gradeData.feedback
-        })
+        }),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -169,9 +152,13 @@ function TeacherAssignmentsContent() {
         if (selectedAssignment) {
           fetchSubmissions(String(selectedAssignment.id));
         }
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to submit grade');
       }
     } catch (error) {
       console.error('Grade error:', error);
+      toast.error('Failed to submit grade');
     }
   };
 
@@ -179,19 +166,20 @@ function TeacherAssignmentsContent() {
     if (!confirm(t("teacher.assignments.confirmDelete") || "Delete this assignment?")) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/assignments?id=${assignmentId}`, {
+      const response = await authFetch(`/api/teacher/assignments?id=${encodeURIComponent(assignmentId)}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         fetchAssignments();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to delete assignment');
       }
     } catch (error) {
       console.error('Delete error:', error);
+      toast.error('Failed to delete assignment');
     }
   };
 

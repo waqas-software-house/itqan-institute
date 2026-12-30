@@ -71,7 +71,7 @@ export async function POST(request: Request) {
           const { error: studentError } = await supabaseAdmin
             .from('students')
             .insert({
-              user_id: adminUserId,
+              user_id: registration.user_id || null,
               full_name: registration.full_name,
               email: registration.email,
               phone: registration.phone,
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
           const { error: teacherError } = await supabaseAdmin
             .from('teachers')
             .insert({
-              user_id: adminUserId,
+              user_id: registration.user_id || null,
               full_name: registration.full_name,
               email: registration.email,
               phone: registration.phone,

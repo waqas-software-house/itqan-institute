@@ -14,7 +14,7 @@ import {
   Calendar
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
 import { toast } from "react-hot-toast";
 
 export default function TeacherCoursesPage() {
@@ -39,21 +39,21 @@ function TeacherCoursesContent() {
 
   const fetchCourses = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/courses', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/courses', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         const data = await response.json();
         setCourses(data.courses || []);
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to load courses');
       }
-      setLoading(false);
     } catch (error: unknown) {
       console.error('Error fetching courses:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to load courses');
+    } finally {
       setLoading(false);
     }
   };
@@ -61,19 +61,20 @@ function TeacherCoursesContent() {
   const fetchStudents = async (courseId: string) => {
     setLoadingStudents(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/courses/${courseId}/students`, {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch(`/api/teacher/courses/${encodeURIComponent(courseId)}/students`, {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         const data = await response.json();
         setStudents(data.students || []);
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to load enrolled students');
       }
     } catch (error) {
       console.error('Students fetch error:', error);
+      toast.error('Failed to load enrolled students');
     } finally {
       setLoadingStudents(false);
     }

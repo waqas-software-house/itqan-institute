@@ -27,7 +27,7 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import { authFetch } from "@/lib/api-client";
 import { useTranslation } from "@/hooks/use-translation";
 
 type ApplicationStatus =
@@ -162,17 +162,6 @@ function formatDateTime(value: string | null | undefined) {
   });
 }
 
-async function getAccessToken(): Promise<string | null> {
-  try {
-    const {
-      data: { session },
-    } = await supabaseBrowser.auth.getSession();
-    return session?.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export function AdminApplicationsPanel({
   title = "Admission Applications",
   subtitle = "Search, review private documents, and approve or reject student and teacher applications.",
@@ -233,17 +222,6 @@ export function AdminApplicationsPanel({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const token = await getAccessToken();
-      if (!token) {
-        setApplications([]);
-        setTotal(0);
-        setTotalPages(1);
-        setErrorMsg(
-          "Please sign in with an administrator Supabase account to review applications."
-        );
-        return;
-      }
-
       const params = new URLSearchParams({
         page: String(page),
         limit: String(limit),
@@ -252,9 +230,8 @@ export function AdminApplicationsPanel({
       if (typeFilter !== "all") params.set("type", typeFilter);
       if (searchQuery) params.set("search", searchQuery);
 
-      const res = await fetch(`/api/admin/applications/?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
+      const res = await authFetch(`/api/admin/applications/?${params.toString()}`, {
+        redirectOnUnauthorized: true,
       });
       const data = await res.json().catch(() => ({}));
 
@@ -298,11 +275,8 @@ export function AdminApplicationsPanel({
     setSignedFiles({});
     setDetailLoading(true);
     try {
-      const token = await getAccessToken();
-      if (!token) return;
-      const res = await fetch(`/api/admin/applications/${app.id}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
+      const res = await authFetch(`/api/admin/applications/${app.id}/`, {
+        redirectOnUnauthorized: true,
       });
       if (res.ok) {
         const data = await res.json();
@@ -332,18 +306,10 @@ export function AdminApplicationsPanel({
   ) => {
     setLoadingFileKey(key);
     try {
-      const token = await getAccessToken();
-      if (!token) {
-        showToast("error", "Your session expired. Please sign in again.");
-        return;
-      }
       const params = new URLSearchParams({ kind, path });
-      const res = await fetch(
+      const res = await authFetch(
         `/api/admin/applications/${applicationId}/file-url/?${params.toString()}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store",
-        }
+        { redirectOnUnauthorized: true }
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -372,21 +338,13 @@ export function AdminApplicationsPanel({
   ) => {
     setUpdatingStatus(true);
     try {
-      const token = await getAccessToken();
-      if (!token) {
-        showToast("error", "Your session expired. Please sign in again.");
-        return;
-      }
-      const res = await fetch(`/api/admin/applications/${applicationId}/`, {
+      const res = await authFetch(`/api/admin/applications/${applicationId}/`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           status: newStatus,
           adminNotes,
         }),
+        redirectOnUnauthorized: true,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

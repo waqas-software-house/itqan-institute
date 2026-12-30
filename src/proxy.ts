@@ -86,15 +86,21 @@ export function proxy(request: NextRequest) {
   // For API routes, check authentication
   if (pathname.startsWith('/api/')) {
     // Allow public API routes
-    const publicApiRoutes = ['/api/auth/login', '/api/auth/register', '/api/admissions', '/api/courses', '/api/seed', '/api/register'];
+    const publicApiRoutes = ['/api/auth/login', '/api/auth/register', '/api/admissions', '/api/courses', '/api/register'];
     if (publicApiRoutes.some(route => pathname === route || pathname.startsWith(route))) {
       return NextResponse.next();
     }
 
-    // Check for authorization
-    const userCookie = request.cookies.get('user')?.value;
-    
-    if (!userCookie && pathname.startsWith('/api/admin')) {
+    // Require a Bearer token header on role-protected API routes; each route handler
+    // independently verifies the Supabase Auth JWT and database role/approval status.
+    const isRoleProtected =
+      pathname.startsWith('/api/admin') ||
+      pathname.startsWith('/api/teacher') ||
+      pathname.startsWith('/api/student');
+    const authHeader = request.headers.get('authorization');
+    const hasBearerToken = Boolean(authHeader && authHeader.startsWith('Bearer '));
+
+    if (isRoleProtected && !hasBearerToken) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

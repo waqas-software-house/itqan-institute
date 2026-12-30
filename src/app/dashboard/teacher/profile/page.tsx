@@ -17,8 +17,9 @@ import {
   CheckCircle
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
 import Image from "next/image";
+import { toast } from "react-hot-toast";
 
 export default function TeacherProfilePage() {
   return (
@@ -50,11 +51,8 @@ function TeacherProfileContent() {
 
   const fetchProfile = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/profile', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+      const response = await authFetch('/api/teacher/profile', {
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
@@ -69,10 +67,14 @@ function TeacherProfileContent() {
           specialization: data.teacher.specialization || "",
           photo_url: data.teacher.photo_url || ""
         });
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to load profile');
       }
-      setLoading(false);
     } catch (error) {
       console.error('Profile fetch error:', error);
+      toast.error('Failed to load profile');
+    } finally {
       setLoading(false);
     }
   };
@@ -83,24 +85,22 @@ function TeacherProfileContent() {
     setSuccess(false);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch('/api/teacher/profile', {
+      const response = await authFetch('/api/teacher/profile', {
         method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to update profile');
       }
     } catch (error) {
       console.error('Profile update error:', error);
+      toast.error('Failed to update profile');
     } finally {
       setSaving(false);
     }

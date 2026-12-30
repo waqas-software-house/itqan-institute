@@ -21,7 +21,8 @@ import {
   ChevronUp
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/api-client";
+import { toast } from "react-hot-toast";
 
 export default function TeacherNotesPage() {
   return (
@@ -69,25 +70,17 @@ function TeacherNotesContent() {
   });
 
   useEffect(() => {
-    fetchNotes();
-    fetchStudentsAndCourses();
+    Promise.all([fetchNotes(), fetchStudentsAndCourses()]);
   }, []);
 
   const fetchNotes = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setLoading(false);
-        return;
-      }
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      const response = await fetch('/api/teacher/notes', {
-        credentials: 'include',
-        headers: { 'Authorization': `Bearer ${session.access_token}` },
-        signal: controller.signal
+      const response = await authFetch('/api/teacher/notes', {
+        signal: controller.signal,
+        redirectOnUnauthorized: true,
       });
       clearTimeout(timeoutId);
 
@@ -107,16 +100,9 @@ function TeacherNotesContent() {
 
   const fetchStudentsAndCourses = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
       const [studentsRes, coursesRes] = await Promise.all([
-        fetch('/api/teacher/students/all', {
-          headers: { 'Authorization': `Bearer ${session.access_token}` }
-        }),
-        fetch('/api/teacher/courses', {
-          headers: { 'Authorization': `Bearer ${session.access_token}` }
-        })
+        authFetch('/api/teacher/students/all', { redirectOnUnauthorized: true }),
+        authFetch('/api/teacher/courses', { redirectOnUnauthorized: true })
       ]);
 
       if (studentsRes.ok) {
@@ -136,27 +122,25 @@ function TeacherNotesContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const url = editingNote ? `/api/teacher/notes/${editingNote.id}` : '/api/teacher/notes';
+      const url = editingNote ? `/api/teacher/notes/${encodeURIComponent(editingNote.id)}` : '/api/teacher/notes';
       const method = editingNote ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         await fetchNotes();
         closeModal();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to save note');
       }
     } catch (error) {
       console.error('Save note error:', error);
+      toast.error('Failed to save note');
     }
   };
 
@@ -164,19 +148,20 @@ function TeacherNotesContent() {
     if (!confirm(t("teacher.notes.deleteConfirm") || "Delete this note?")) return;
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch(`/api/teacher/notes/${noteId}`, {
+      const response = await authFetch(`/api/teacher/notes/${encodeURIComponent(noteId)}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+        redirectOnUnauthorized: true,
       });
 
       if (response.ok) {
         await fetchNotes();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to delete note');
       }
     } catch (error) {
       console.error('Delete note error:', error);
+      toast.error('Failed to delete note');
     }
   };
 

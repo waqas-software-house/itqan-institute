@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { StudentRoute } from "@/components/auth/ProtectedRoute";
 import { useTranslation } from "@/hooks/use-translation";
-import { getCurrentUser } from "@/lib/supabase-browser";
+import { useAuth } from "@/contexts/AuthContext";
+import { authFetch } from "@/lib/api-client";
 import {
   Bell,
   CheckCircle,
@@ -44,57 +45,35 @@ export default function StudentNotificationsPage() {
 
 function StudentNotificationsContent() {
   const { t, isRTL } = useTranslation();
-  const [studentId, setStudentId] = useState<string | null>(null);
+  const { user, isAuthenticated } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (user?.id) {
-      setStudentId(user.id);
-      fetchNotifications(user.id);
+    if (user?.id && isAuthenticated) {
+      fetchNotifications();
+    } else if (!user?.id) {
+      setIsLoading(false);
     }
-  }, []);
+  }, [user?.id, isAuthenticated]);
 
-  const fetchNotifications = async (id: string) => {
+  const fetchNotifications = async () => {
     try {
-      const response = await fetch(`/api/student/notifications?studentId=${id}`);
-      if (!response.ok) throw new Error('Failed to fetch notifications');
+      const response = await authFetch('/api/student/notifications', {
+        redirectOnUnauthorized: true,
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to fetch notifications');
+      }
       const data = await response.json();
       setNotifications(data.notifications || []);
     } catch (error) {
       console.error('Error fetching notifications:', error);
-      // Use mock data for now
-      setNotifications([
-        {
-          id: '1',
-          title: 'Welcome to Al-Itqan Institute',
-          message: 'We are excited to have you join our Islamic learning journey. Your course will start soon.',
-          type: 'announcement',
-          is_read: false,
-          created_at: new Date().toISOString(),
-          sender: { name: 'Admin', role: 'admin' }
-        },
-        {
-          id: '2',
-          title: 'Class Schedule Updated',
-          message: 'Your next class has been rescheduled to tomorrow at 10:00 AM.',
-          type: 'update',
-          is_read: false,
-          created_at: new Date(Date.now() - 86400000).toISOString(),
-          sender: { name: 'Teacher', role: 'teacher' }
-        },
-        {
-          id: '3',
-          title: 'New Assignment Available',
-          message: 'A new assignment has been posted for your Quran Tajweed course.',
-          type: 'reminder',
-          is_read: true,
-          created_at: new Date(Date.now() - 172800000).toISOString()
-        }
-      ]);
+      toast.error(error instanceof Error ? error.message : 'Failed to load notifications');
+      setNotifications([]);
     } finally {
       setIsLoading(false);
     }
@@ -102,57 +81,64 @@ function StudentNotificationsContent() {
 
   const markAsRead = async (id: string) => {
     try {
-      const response = await fetch('/api/student/notifications/mark-read', {
+      const response = await authFetch('/api/student/notifications/mark-read', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notificationId: id, studentId })
+        body: JSON.stringify({ notificationId: id }),
+        redirectOnUnauthorized: true,
       });
 
-      if (!response.ok) throw new Error('Failed to mark as read');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to mark as read');
+      }
 
       setNotifications(prev => prev.map(n => 
         n.id === id ? { ...n, is_read: true } : n
       ));
     } catch (error) {
       console.error('Error marking as read:', error);
-      // Update locally anyway
-      setNotifications(prev => prev.map(n => 
-        n.id === id ? { ...n, is_read: true } : n
-      ));
+      toast.error(error instanceof Error ? error.message : 'Failed to mark notification as read');
     }
   };
 
   const markAllAsRead = async () => {
     try {
-      const response = await fetch('/api/student/notifications/mark-all-read', {
+      const response = await authFetch('/api/student/notifications/mark-all-read', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentId })
+        body: JSON.stringify({}),
+        redirectOnUnauthorized: true,
       });
 
-      if (!response.ok) throw new Error('Failed to mark all as read');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to mark all as read');
+      }
 
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       toast.success('All notifications marked as read');
     } catch (error) {
       console.error('Error marking all as read:', error);
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+      toast.error(error instanceof Error ? error.message : 'Failed to mark all notifications as read');
     }
   };
 
   const deleteNotification = async (id: string) => {
     try {
-      const response = await fetch(`/api/student/notifications?id=${id}`, {
-        method: 'DELETE'
+      const response = await authFetch(`/api/student/notifications?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        redirectOnUnauthorized: true,
       });
 
-      if (!response.ok) throw new Error('Failed to delete');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to delete');
+      }
 
       setNotifications(prev => prev.filter(n => n.id !== id));
       toast.success('Notification deleted');
     } catch (error) {
       console.error('Error deleting:', error);
-      setNotifications(prev => prev.filter(n => n.id !== id));
+      toast.error(error instanceof Error ? error.message : 'Failed to delete notification');
     }
   };
 

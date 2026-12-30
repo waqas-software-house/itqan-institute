@@ -7,14 +7,17 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Lock, Eye, EyeOff, Loader2, CheckCircle } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
+import { supabaseBrowser } from "@/lib/supabase-browser";
 import Link from "next/link";
 
 function ResetPasswordContent() {
   const { isRTL } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get("token");
+  const legacyToken = searchParams.get("token");
+  const pkceCode = searchParams.get("code");
 
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -25,17 +28,73 @@ function ResetPasswordContent() {
   const [tokenValid, setTokenValid] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setTokenValid(false);
-      setError("Invalid reset link. Please request a new password reset.");
-    } else {
-      setTokenValid(true);
+    let active = true;
+
+    async function resolveRecoveryToken() {
+      try {
+        // 1. Check URL hash fragment (Supabase implicit recovery flow: #access_token=...&type=recovery)
+        if (typeof window !== "undefined" && window.location.hash) {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          const hashAccessToken = hashParams.get("access_token");
+          if (hashAccessToken) {
+            if (!active) return;
+            setRecoveryToken(hashAccessToken);
+            setTokenValid(true);
+            return;
+          }
+        }
+
+        // 2. Check PKCE code exchange (?code=...)
+        if (pkceCode) {
+          const { data, error: exchangeError } = await supabaseBrowser.auth.exchangeCodeForSession(pkceCode);
+          if (!active) return;
+          if (!exchangeError && data.session?.access_token) {
+            setRecoveryToken(data.session.access_token);
+            setTokenValid(true);
+            return;
+          }
+        }
+
+        // 3. Check active Supabase recovery session
+        const { data: { session } } = await supabaseBrowser.auth.getSession();
+        if (!active) return;
+        if (session?.access_token) {
+          setRecoveryToken(session.access_token);
+          setTokenValid(true);
+          return;
+        }
+
+        // 4. Fallback to query param if present and looks like a JWT
+        if (legacyToken && legacyToken.split(".").length === 3) {
+          setRecoveryToken(legacyToken);
+          setTokenValid(true);
+          return;
+        }
+
+        setTokenValid(false);
+        setError("Invalid or expired reset link. Please request a new password reset.");
+      } catch {
+        if (!active) return;
+        setTokenValid(false);
+        setError("Invalid or expired reset link. Please request a new password reset.");
+      }
     }
-  }, [token]);
+
+    resolveRecoveryToken();
+
+    return () => {
+      active = false;
+    };
+  }, [legacyToken, pkceCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    if (!recoveryToken) {
+      setError("Invalid or expired reset link. Please request a new password reset.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError(isRTL ? "پاس ورڈ میچ نہیں کر رہے" : "Passwords do not match");
@@ -50,17 +109,19 @@ function ResetPasswordContent() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/auth/reset-password", {
+      const response = await fetch("/api/auth/reset-password/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${recoveryToken}`,
         },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ password }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
+        await supabaseBrowser.auth.signOut({ scope: "local" }).catch(() => undefined);
         setIsSuccess(true);
         setTimeout(() => {
           router.push("/auth/login");

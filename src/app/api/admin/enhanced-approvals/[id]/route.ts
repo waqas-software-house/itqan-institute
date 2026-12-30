@@ -1,49 +1,6 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const getSupabaseAdmin = () => {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !supabaseServiceKey) {
-    throw new Error('Missing Supabase environment variables');
-  }
-
-  return createClient(supabaseUrl, supabaseServiceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-};
-
-// Verify admin access
-type VerifyAdminResult = 
-  | { user: { id: string; role: string }; error?: never }
-  | { user?: never; error: string };
-
-const verifyAdmin = async (supabase: ReturnType<typeof getSupabaseAdmin>, authHeader: string | null): Promise<VerifyAdminResult> => {
-  if (!authHeader) return { error: 'Unauthorized' };
-  
-  try {
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error } = await supabase.auth.getUser(token);
-    
-    if (error || !user) return { error: 'Unauthorized' };
-    
-    // Check if user has admin role
-    const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('role, id')
-      .eq('id', user.id)
-      .single();
-    
-    if (userError || !userData || userData.role !== 'admin') {
-      return { error: 'Forbidden - Admin access required' };
-    }
-    
-    return { user: userData };
-  } catch {
-    return { error: 'Unauthorized' };
-  }
-};
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,18 +9,13 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+  const adminUser = auth.admin;
+
   try {
     const { id } = await params;
-    const supabaseAdmin = getSupabaseAdmin();
     const applicationId = id;
-    
-    // Verify admin access
-    const authHeader = request.headers.get('authorization');
-    const { error: authError, user: adminUser } = await verifyAdmin(supabaseAdmin, authHeader);
-    
-    if (authError || !adminUser) {
-      return NextResponse.json({ error: authError || 'Unauthorized' }, { status: 401 });
-    }
 
     // Parse request body
     const body = await request.json();
@@ -192,18 +144,12 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { id } = await params;
   try {
-    const supabaseAdmin = getSupabaseAdmin();
     const applicationId = id;
-    
-    // Verify admin access
-    const authHeader = request.headers.get('authorization');
-    const { error: authError } = await verifyAdmin(supabaseAdmin, authHeader);
-    
-    if (authError) {
-      return NextResponse.json({ error: authError }, { status: 401 });
-    }
 
     // Try students table first
     const { data: student, error: studentError } = await supabaseAdmin

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { StudentRoute } from "@/components/auth/ProtectedRoute";
@@ -16,6 +16,7 @@ import {
   GraduationCap
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { authFetch } from "@/lib/api-client";
 import Image from "next/image";
 
 interface RecordedLesson {
@@ -49,21 +50,24 @@ export default function StudentRecordedLessonsPage() {
 }
 
 function RecordedLessonsContent() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [lessons, setLessons] = useState<RecordedLesson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLesson, setSelectedLesson] = useState<RecordedLesson | null>(null);
+  const lastProgressSentRef = useRef<{ lessonId: string; second: number; completed: boolean } | null>(null);
 
   const fetchLessons = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      const response = await fetch(`/api/student/lessons?userId=${user?.id}`, {
-        credentials: 'include'
+      const response = await authFetch('/api/student/lessons', {
+        redirectOnUnauthorized: true,
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch lessons');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to fetch lessons');
       }
 
       const data = await response.json();
@@ -73,26 +77,39 @@ function RecordedLessonsContent() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, []);
 
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && isAuthenticated) {
       fetchLessons();
     }
-  }, [user?.id, fetchLessons]);
+  }, [user?.id, isAuthenticated, fetchLessons]);
 
   const updateProgress = async (lessonId: string, progressPercent: number, lastPosition: number, isCompleted: boolean) => {
+    const prev = lastProgressSentRef.current;
+    if (
+      prev &&
+      prev.lessonId === lessonId &&
+      prev.completed === isCompleted &&
+      Math.abs(prev.second - lastPosition) < 10 &&
+      !isCompleted
+    ) {
+      return;
+    }
+    if (prev && prev.lessonId === lessonId && prev.completed && isCompleted) {
+      return;
+    }
+    lastProgressSentRef.current = { lessonId, second: lastPosition, completed: isCompleted };
+
     try {
-      await fetch(`/api/student/lessons/${lessonId}/progress`, {
+      await authFetch(`/api/student/lessons/${encodeURIComponent(lessonId)}/progress`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
-          userId: user?.id,
           progress_percent: progressPercent,
           last_position: lastPosition,
           is_completed: isCompleted
-        })
+        }),
+        redirectOnUnauthorized: true,
       });
     } catch (err) {
       console.error('Failed to update progress:', err);

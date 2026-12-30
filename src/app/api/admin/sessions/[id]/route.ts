@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,6 +9,8 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { id } = await params;
 
@@ -49,6 +52,8 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { id } = await params;
     const body = await request.json();
@@ -60,12 +65,37 @@ export async function PATCH(
       );
     }
 
+    const allowedFields = [
+      'title',
+      'description',
+      'course_id',
+      'teacher_id',
+      'scheduled_date',
+      'scheduled_time',
+      'duration_minutes',
+      'meeting_platform',
+      'meeting_url',
+      'meeting_id',
+      'meeting_password',
+      'max_participants',
+      'waiting_room_enabled',
+      'status',
+      'is_recorded',
+      'recording_url',
+    ] as const;
+
+    const updates: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    for (const key of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) {
+        updates[key] = body[key];
+      }
+    }
+
     const { data, error } = await supabaseAdmin
       .from('sessions')
-      .update({
-        ...body,
-        updated_at: new Date().toISOString()
-      })
+      .update(updates)
       .eq('id', id)
       .select()
       .single();
