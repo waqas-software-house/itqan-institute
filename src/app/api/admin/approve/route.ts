@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 
 // POST /api/admin/approve - Approve or reject a user
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
-    const { userId, userType, action, adminId } = body;
+    const { userId, userType, action } = body;
+    const adminId = auth.admin.id;
 
     // Validate input
     if (!userId || !userType || !action) {
@@ -257,6 +262,9 @@ export async function POST(request: Request) {
 
 // GET /api/admin/approve - Get pending approvals
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const userType = searchParams.get('userType') || 'all';

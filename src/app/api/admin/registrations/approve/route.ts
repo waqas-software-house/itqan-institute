@@ -1,67 +1,20 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // POST /api/admin/registrations/approve - Approve or reject a registration
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const adminUserId = auth.admin.id;
+
   try {
-    const authHeader = request.headers.get('authorization');
-    let adminUserId: string | null = null;
-    let adminRole: string | null = null;
-
-    // Try to get user from Authorization header first
-    if (authHeader?.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      
-      try {
-        const userData = JSON.parse(token);
-        if (userData && userData.id && userData.role) {
-          adminUserId = userData.id;
-          adminRole = userData.role;
-        }
-      } catch {
-        // Not valid JSON, try as Supabase JWT
-        const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-        if (!authError && user) {
-          adminUserId = user.id;
-          const { data: adminUser } = await supabaseAdmin
-            .from('users')
-            .select('role')
-            .eq('id', user.id)
-            .single();
-          adminRole = adminUser?.role || '';
-        }
-      }
-    }
-
-    // If no user from auth header, try cookie
-    if (!adminUserId || !adminRole) {
-      const cookieHeader = request.headers.get('cookie');
-      if (cookieHeader) {
-        const userCookie = cookieHeader.split(';').find(c => c.trim().startsWith('user='));
-        if (userCookie) {
-          try {
-            const cookieValue = decodeURIComponent(userCookie.split('=')[1]);
-            const cookieUser = JSON.parse(cookieValue);
-            if (cookieUser?.id && cookieUser?.role) {
-              adminUserId = cookieUser.id;
-              adminRole = cookieUser.role;
-            }
-          } catch {
-            // Invalid cookie
-          }
-        }
-      }
-    }
-
-    // Verify user is admin
-    if (!adminUserId || adminRole !== 'admin') {
-      return NextResponse.json({ error: 'Unauthorized - Admin access required' }, { status: 401 });
-    }
-
     const body = await request.json();
-    const { id, action, adminId, adminNotes } = body;
+    const { id, action, adminNotes } = body;
+    const adminId = adminUserId;
 
     if (!id || !action) {
       return NextResponse.json({ error: 'Registration ID and action are required' }, { status: 400 });

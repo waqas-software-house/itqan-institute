@@ -1,23 +1,24 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 
-// Mark as dynamic since this API route requires server-side operations
-
-
 // GET /api/admin/admissions - Get all admissions
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
     const status = searchParams.get('status') || '';
 
     let query = supabaseAdmin
       .from('admissions')
-      .select('*', { count: 'exact' })
+      .select('*, students(full_name, email, phone, country, age, language, guardian_name, guardian_phone), courses(title)', { count: 'exact' })
       .order('applied_at', { ascending: false })
       .range((page - 1) * limit, page * limit - 1);
 
@@ -46,16 +47,23 @@ export async function GET(request: Request) {
 
 // PATCH /api/admin/admissions - Update admission status
 export async function PATCH(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
-    const { id, status, notes, reviewed_by } = body;
+    const { id, status, notes } = body;
+
+    if (!id || !['pending', 'approved', 'rejected', 'deferred'].includes(status)) {
+      return NextResponse.json({ error: 'Invalid admission update' }, { status: 400 });
+    }
 
     const updateData: Record<string, unknown> = {
       status,
-      reviewed_by,
+      reviewed_by: auth.admin.id,
       reviewed_at: new Date().toISOString()
     };
-    if (notes) updateData.notes = notes;
+    if (typeof notes === 'string' && notes.trim()) updateData.notes = notes.trim();
 
     const { data, error } = await supabaseAdmin
       .from('admissions')

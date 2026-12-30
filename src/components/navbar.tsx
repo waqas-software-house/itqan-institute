@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sparkles } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
@@ -11,9 +12,17 @@ import { useTranslation } from "@/hooks/use-translation";
 
 export function Navbar() {
   const { t, isRTL, isMounted } = useTranslation();
+  const pathname = usePathname() || "/";
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState("/");
+  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
+
+  const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const isRouteActive = (href: string) => {
+    if (href === "/") return normalizedPath === "/";
+    return normalizedPath === href || normalizedPath.startsWith(href + "/");
+  };
+  const activeLink = hoveredLink ?? normalizedPath;
 
   const navLinks = [
     { href: "/", label: isMounted ? t("nav.home") : "Home", icon: "🏠" },
@@ -101,41 +110,47 @@ export function Navbar() {
           </Link>
 
           {/* Enhanced Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onMouseEnter={() => setActiveLink(link.href)}
-                className="relative px-4 py-2 text-sm font-medium group"
-              >
-                <span className={`relative z-10 transition-colors duration-300 drop-shadow-md ${
-                  activeLink === link.href
-                    ? "text-[var(--gold)]"
-                    : "text-white/90 group-hover:text-[var(--gold)]"
-                }`}>
-                  {link.label}
-                </span>
-                {/* Hover Background */}
-                <motion.div
-                  className="absolute inset-0 rounded-xl bg-[var(--primary)]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  whileHover={{ scale: 1.05 }}
-                />
-                {/* Active Indicator */}
-                {activeLink === link.href && (
+          <div className="hidden md:flex items-center gap-1" onMouseLeave={() => setHoveredLink(null)}>
+            {navLinks.map((link) => {
+              const isCurrent = isRouteActive(link.href);
+              const isHighlighted =
+                hoveredLink !== null ? activeLink === link.href : isCurrent;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onMouseEnter={() => setHoveredLink(link.href)}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className="relative px-4 py-2 text-sm font-medium group"
+                >
+                  <span className={`relative z-10 transition-colors duration-300 drop-shadow-md ${
+                    isHighlighted
+                      ? "text-[var(--gold)] font-semibold"
+                      : "text-white/95 group-hover:text-[var(--gold)]"
+                  }`}>
+                    {link.label}
+                  </span>
+                  {/* Hover Background */}
                   <motion.div
-                    layoutId="activeNav"
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[var(--gold)]"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    whileHover={{ scale: 1.05 }}
                   />
-                )}
-              </Link>
-            ))}
+                  {/* Active Indicator */}
+                  {isCurrent && (
+                    <motion.div
+                      layoutId="activeNav"
+                      className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--gold)]"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Enhanced Right Section */}
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)]/50 backdrop-blur-sm border border-[var(--border)]/50">
+            <div className="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#0D4D2F]/95 shadow-md border border-[var(--gold)]/40">
               <LanguageSwitcher />
               <div className="w-px h-5 bg-[var(--border)]" />
               <ThemeToggle />

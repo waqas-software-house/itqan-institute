@@ -108,7 +108,10 @@ export async function GET(request: Request) {
     }
 
     if (search) {
-      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+      const safeSearch = search.trim().replace(/[%(),.*\\]/g, '').slice(0, 80);
+      if (safeSearch) {
+        query = query.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%`);
+      }
     }
 
     // Order by created_at desc (newest first)
@@ -204,7 +207,10 @@ export async function GET(request: Request) {
     }
 
     if (search) {
-      teachersQuery = teachersQuery.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+      const safeSearch = search.trim().replace(/[%(),.*\\]/g, '').slice(0, 80);
+      if (safeSearch) {
+        teachersQuery = teachersQuery.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%`);
+      }
     }
 
     teachersQuery = teachersQuery.order('created_at', { ascending: false });

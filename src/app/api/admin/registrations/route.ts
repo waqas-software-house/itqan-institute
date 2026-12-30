@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
 // GET /api/admin/registrations - Get all registration applications
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
@@ -43,6 +47,9 @@ export async function GET(request: Request) {
 
 // POST /api/admin/registrations - Create a new registration
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { data, error } = await supabaseAdmin
@@ -66,6 +73,9 @@ export async function POST(request: Request) {
 
 // PUT /api/admin/registrations - Update a registration
 export async function PUT(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { id, ...updates } = body;
@@ -99,6 +109,9 @@ export async function PUT(request: Request) {
 
 // DELETE /api/admin/registrations - Delete a registration
 export async function DELETE(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
