@@ -1,0 +1,334 @@
+Build 01a2c448-097a-7d89-9b5b-97a8e13e7591 started
+Source: github.com/waqas-software-house/itqan-institute (branch: main)
+
+[1;36m==> Cloning repository[0m
+Cloning github.com/waqas-software-house/itqan-institute (branch: main)
+Checked out 76b93d8 "refactor(admin): secure admin API routes and update dependencies" by 👨‍💻 WAQAS | AI & Software Engineer
+[32mCloning completed in 5.9s[0m
+Source ready, build will begin shortly...
+
+[1;36m==> Preparing build[0m
+Node.js:            20
+Runtime:            Node.js
+Package manager:    bun
+Build command:      bun run build
+Output directory:   .next
+Entry file:         none
+Application type:   Next.js
+Mode:               publish
+Environment:        variables loaded from .env
+Staging source files
+
+[1;36m==> Installing dependencies[0m
+Running "bun install"
+bun install v1.4.5 (a7733435c)
+Resolving dependencies
+Resolved, downloaded and extracted [18]
+Saved lockfile
+
+$ next telemetry disable
+Next.js' telemetry collection is already disabled.
+
+Status: Disabled
+
+You have opted-out of Next.js' anonymous telemetry program.
+No data will be collected from your machine.
+
+Learn more: https://nextjs.org/telemetry
+
++ @types/node@20.19.43
++ @types/react@18.3.33
++ @types/react-dom@18.3.7
++ autoprefixer@10.7.1
++ eslint@9.39.5
++ eslint-config-next@15.5.31
++ postcss@8.5.35
++ rimraf@6.1.7
++ tailwindcss@3.4.19
++ typescript@5.9.3
++ @supabase/ssr@0.10.3
++ @supabase/supabase-js@2.121.0
++ @types/bcryptjs@2.4.6
++ bcryptjs@3.0.3
++ clsx@2.1.1
++ framer-motion@12.43.0
++ glob@15.0.20
++ lucide-react@0.577.0
++ next@15.5.31
++ next-themes@0.4.6
++ react@18.3.1
++ react-dom@18.3.1
++ react-hot-toast@2.6.1
++ tailwind-merge@3.7.3
++ zod@4.6.7
+
+376 packages installed [3.25s]
+[32mDependencies installed in 3.3s[0m
+
+[1;36m==> Building[0m
+Running "bun run build"
+$ next build
+   ▲ Next.js 15.5.31
+   - Experiments (use with caution):
+     ✓ webpackBuildWorker
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 37.6s
+   Linting and checking validity of types ...
+
+./src/app/api/register/enhanced/route.ts
+366:20  Warning: 'err' is defined but never used.  @typescript-eslint/no-unused-vars
+396:16  Warning: '_err' is defined but never used.  @typescript-eslint/no-unused-vars
+414:18  Warning: '_err' is defined but never used.  @typescript-eslint/no-unused-vars
+429:18  Warning: '_err' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/app/dashboard/admin/registrations/page.tsx
+174:14  Warning: '_err' is defined but never used.  @typescript-eslint/no-unused-vars
+187:14  Warning: '_err' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/app/dashboard/admin/settings/page.tsx
+7:10  Warning: 'AdminCard' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/app/dashboard/teacher/attendance/page.tsx
+157:33  Warning: '_studentId' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/components/admission/FileUploader.tsx
+92:17  Warning: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+./src/hooks/use-admin-data.ts
+41:6  Warning: React Hook useCallback has missing dependencies: 'options' and 'showError'. Either include them or remove the dependency array.  react-hooks/exhaustive-deps
+52:31  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+116:6  Warning: React Hook useCallback has a missing dependency: 'showError'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+127:31  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+188:6  Warning: React Hook useCallback has missing dependencies: 'showError' and 'success'. Either include them or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/hooks/use-realtime-data.ts
+40:31  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+125:37  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+194:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+296:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+305:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+423:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+432:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+441:33  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+493:31  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+586:11  Warning: 'RegistrationFilters' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/hooks/use-toast.tsx
+36:6  Warning: React Hook useCallback has a missing dependency: 'removeToast'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/middleware.ts
+37:58  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+37:108  Warning: Unexpected any. Specify a different type.  @typescript-eslint/no-explicit-any
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+   Collecting page data ...
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+   Generating static pages (0/72) ...
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+   Generating static pages (18/72) 
+   Generating static pages (36/72) 
+   Generating static pages (54/72) 
+ ✓ Generating static pages (72/72)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size  First Load JS
+┌ ○ /                                           13 kB         217 kB
+├ ○ /_not-found                                  1 kB         104 kB
+├ ○ /about                                    6.31 kB         205 kB
+├ ○ /admin-login                              4.78 kB         217 kB
+├ ○ /admission                                50.8 kB         255 kB
+├ ƒ /api/admin/admissions                       282 B         103 kB
+├ ƒ /api/admin/applications                     282 B         103 kB
+├ ƒ /api/admin/applications/[id]                282 B         103 kB
+├ ƒ /api/admin/applications/[id]/file-url       282 B         103 kB
+├ ƒ /api/admin/approve                          282 B         103 kB
+├ ƒ /api/admin/courses                          282 B         103 kB
+├ ƒ /api/admin/dashboard                        282 B         103 kB
+├ ƒ /api/admin/enhanced-approvals               282 B         103 kB
+├ ƒ /api/admin/enhanced-approvals/[id]          282 B         103 kB
+├ ƒ /api/admin/enrollments                      282 B         103 kB
+├ ƒ /api/admin/enrollments/[id]                 282 B         103 kB
+├ ƒ /api/admin/lessons                          282 B         103 kB
+├ ƒ /api/admin/payments                         282 B         103 kB
+├ ƒ /api/admin/registrations                    282 B         103 kB
+├ ƒ /api/admin/registrations/approve            282 B         103 kB
+├ ƒ /api/admin/sessions                         282 B         103 kB
+├ ƒ /api/admin/sessions/[id]                    282 B         103 kB
+├ ƒ /api/admin/students                         282 B         103 kB
+├ ƒ /api/admin/students/[id]                    282 B         103 kB
+├ ƒ /api/admin/teachers                         282 B         103 kB
+├ ƒ /api/admissions                             282 B         103 kB
+├ ƒ /api/admissions/submit                      282 B         103 kB
+├ ƒ /api/admissions/upload                      282 B         103 kB
+├ ƒ /api/auth/forgot-password                   282 B         103 kB
+├ ƒ /api/auth/login                             282 B         103 kB
+├ ƒ /api/auth/register                          282 B         103 kB
+├ ƒ /api/auth/reset-password                    282 B         103 kB
+├ ƒ /api/contact                                282 B         103 kB
+├ ƒ /api/courses                                282 B         103 kB
+├ ƒ /api/debug/student-status                   282 B         103 kB
+├ ƒ /api/debug/test-approve                     282 B         103 kB
+├ ƒ /api/register/enhanced                      282 B         103 kB
+├ ƒ /api/register/student                       282 B         103 kB
+├ ƒ /api/register/teacher                       282 B         103 kB
+├ ƒ /api/seed                                   282 B         103 kB
+├ ƒ /api/student/assignments                    282 B         103 kB
+├ ƒ /api/student/assignments/submit             282 B         103 kB
+├ ƒ /api/student/attendance                     282 B         103 kB
+├ ƒ /api/student/certificates                   282 B         103 kB
+├ ƒ /api/student/courses                        282 B         103 kB
+├ ƒ /api/student/dashboard                      282 B         103 kB
+├ ƒ /api/student/lessons                        282 B         103 kB
+├ ƒ /api/student/lessons/[id]/progress          282 B         103 kB
+├ ƒ /api/student/notifications                  282 B         103 kB
+├ ƒ /api/student/notifications/mark-all-read    282 B         103 kB
+├ ƒ /api/student/notifications/mark-read        282 B         103 kB
+├ ƒ /api/student/profile                        282 B         103 kB
+├ ƒ /api/student/sessions                       282 B         103 kB
+├ ƒ /api/teacher/announcements                  282 B         103 kB
+├ ƒ /api/teacher/assignments                    282 B         103 kB
+├ ƒ /api/teacher/courses                        282 B         103 kB
+├ ƒ /api/teacher/courses/[id]/students          282 B         103 kB
+├ ƒ /api/teacher/dashboard                      282 B         103 kB
+├ ƒ /api/teacher/materials                      282 B         103 kB
+├ ƒ /api/teacher/notes                          282 B         103 kB
+├ ƒ /api/teacher/profile                        282 B         103 kB
+├ ƒ /api/teacher/schedule                       282 B         103 kB
+├ ƒ /api/teacher/students                       282 B         103 kB
+├ ƒ /api/teacher/students/all                   282 B         103 kB
+├ ƒ /api/teacher/submissions                    282 B         103 kB
+├ ƒ /api/upload                                 282 B         103 kB
+├ ○ /auth/forgot-password                     3.66 kB         203 kB
+├ ○ /auth/login                               6.28 kB         263 kB
+├ ○ /auth/reset-password                      4.25 kB         203 kB
+├ ○ /contact                                  5.59 kB         204 kB
+├ ○ /courses                                  6.47 kB         205 kB
+├ ● /courses/[slug]                           5.07 kB         204 kB
+├   ├ /courses/noorani-qaida
+├   ├ /courses/nazra-quran
+├   ├ /courses/quran-with-tajweed
+├   └ [+21 more paths]
+├ ○ /dashboard/admin                          2.75 kB         272 kB
+├ ○ /dashboard/admin/admissions               3.14 kB         270 kB
+├ ○ /dashboard/admin/approvals                2.54 kB         273 kB
+├ ○ /dashboard/admin/approvals/enhanced       3.16 kB         270 kB
+├ ○ /dashboard/admin/assignments              4.79 kB         265 kB
+├ ○ /dashboard/admin/courses                  2.88 kB         279 kB
+├ ○ /dashboard/admin/live-classes             5.66 kB         266 kB
+├ ○ /dashboard/admin/payments                 2.29 kB         278 kB
+├ ○ /dashboard/admin/registrations            2.39 kB         278 kB
+├ ○ /dashboard/admin/settings                 4.18 kB         276 kB
+├ ○ /dashboard/admin/students                 2.94 kB         279 kB
+├ ○ /dashboard/admin/teachers                 2.68 kB         279 kB
+├ ○ /dashboard/student                        5.26 kB         268 kB
+├ ○ /dashboard/student/assignments            3.18 kB         269 kB
+├ ○ /dashboard/student/attendance             4.68 kB         267 kB
+├ ○ /dashboard/student/certificates           5.62 kB         268 kB
+├ ○ /dashboard/student/courses                5.16 kB         268 kB
+├ ○ /dashboard/student/live-classes           3.85 kB         265 kB
+├ ○ /dashboard/student/materials              3.36 kB         266 kB
+├ ○ /dashboard/student/notifications          5.58 kB         271 kB
+├ ○ /dashboard/student/profile                6.44 kB         267 kB
+├ ○ /dashboard/student/progress               3.73 kB         267 kB
+├ ○ /dashboard/student/recorded-lessons       4.46 kB         265 kB
+├ ○ /dashboard/student/schedule                3.4 kB         266 kB
+├ ○ /dashboard/teacher                        5.48 kB         268 kB
+├ ○ /dashboard/teacher/announcements          4.96 kB         266 kB
+├ ○ /dashboard/teacher/assignments            5.38 kB         266 kB
+├ ○ /dashboard/teacher/attendance             6.08 kB         269 kB
+├ ○ /dashboard/teacher/courses                2.16 kB         268 kB
+├ ○ /dashboard/teacher/materials              5.28 kB         266 kB
+├ ○ /dashboard/teacher/notes                   5.7 kB         266 kB
+├ ○ /dashboard/teacher/profile                4.51 kB         265 kB
+├ ○ /dashboard/teacher/schedule               4.82 kB         265 kB
+├ ○ /dashboard/teacher/students               5.77 kB         269 kB
+├ ○ /privacy                                  3.04 kB         202 kB
+└ ○ /terms                                    3.14 kB         202 kB
++ First Load JS shared by all                  103 kB
+  ├ chunks/1255-7d485d71f11e3ca9.js           46.4 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js       54.2 kB
+  └ other shared chunks (total)               1.93 kB
+
+
+ƒ Middleware                                  34.2 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+[32mBuild completed in 1m 46s[0m
+
+[1;36m==> Publishing[0m
+Detected Next.js standalone server output
+Copying build output to version 01a2c448-097a-7d89-9b5b-97a8e13e7591
+Switching "current" to the new version
+Syncing public_html
+[32mPublished in 2.7s[0m
+
+[1;36m==> Restarting application[0m
+Reloading server configuration
+Restarting Node.js server
+Stopping processes from the previous version
+[32mApplication restarted in 1.2s[0m
+[32mDeployment completed in 2m 3s[0m
