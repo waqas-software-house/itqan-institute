@@ -140,19 +140,47 @@ async function verifyUploadedFileExists(
     : { ok: false, reason: "missing", code: "OBJECT_NOT_FOUND" };
 }
 
-async function rollbackPartialSubmission(userId: string, idempotencyKey: string) {
+async function rollbackPartialSubmission(
+  userId: string,
+  idempotencyKey: string,
+  options?: { applicationId?: string }
+) {
+  if (options?.applicationId) {
+    try {
+      const { error } = await supabaseAdmin
+        .from("application_education")
+        .delete()
+        .eq("application_id", options.applicationId)
+        .eq("user_id", userId);
+      if (error) {
+        logStageError("rollback", `EDU_${extractErrorCode(error)}`);
+      }
+    } catch (err) {
+      logStageError("rollback", `EDU_${extractErrorCode(err)}`);
+    }
+  }
+
   try {
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("applications")
       .delete()
       .eq("user_id", userId)
       .eq("idempotency_key", idempotencyKey);
+    if (error) {
+      logStageError("rollback", `APP_${extractErrorCode(error)}`);
+    }
   } catch (err) {
     logStageError("rollback", `APP_${extractErrorCode(err)}`);
   }
 
   try {
-    await supabaseAdmin.from("profiles").delete().eq("id", userId);
+    const { error } = await supabaseAdmin
+      .from("admission_profiles")
+      .delete()
+      .eq("id", userId);
+    if (error) {
+      logStageError("rollback", `PROFILE_${extractErrorCode(error)}`);
+    }
   } catch (err) {
     logStageError("rollback", `PROFILE_${extractErrorCode(err)}`);
   }
@@ -453,7 +481,11 @@ export async function POST(request: Request) {
             .eq("idempotency_key", input.idempotencyKey)
             .maybeSingle();
 
-          if (racedApp) {
+          if (
+            racedApp &&
+            typeof racedApp.email === "string" &&
+            racedApp.email.toLowerCase() === input.email
+          ) {
             return NextResponse.json({
               success: true,
               duplicatePrevented: true,
@@ -516,10 +548,10 @@ export async function POST(request: Request) {
       : `${input.countryCode} ${input.phone}`.trim();
     const serverRole = input.applicantType === "teacher" ? "teacher" : "student";
 
-    // 11. Upsert profile row (handles auth.users triggers cleanly, NEVER stores password)
+    // 11. Upsert Auth-linked admission profile row (leaves legacy `profiles` untouched; NEVER stores password)
     try {
       const { error: profileError } = await supabaseAdmin
-        .from("profiles")
+        .from("admission_profiles")
         .upsert(
           {
             id: userId,
@@ -671,7 +703,11 @@ export async function POST(request: Request) {
 
           await rollbackPartialSubmission(userId, `${input.idempotencyKey}:unused`);
 
-          if (racedApp) {
+          if (
+            racedApp &&
+            typeof racedApp.email === "string" &&
+            racedApp.email.toLowerCase() === input.email
+          ) {
             return NextResponse.json({
               success: true,
               duplicatePrevented: true,
@@ -719,6 +755,9 @@ export async function POST(request: Request) {
     const validEduRows = (input.education || []).filter(
       (e) => e.institutionName.trim().length > 0
     );
+    let educationSaved = true;
+    let educationWarning: string | undefined;
+
     if (validEduRows.length > 0) {
       try {
         const { error: eduError } = await supabaseAdmin
@@ -736,9 +775,15 @@ export async function POST(request: Request) {
           );
 
         if (eduError) {
+          educationSaved = false;
+          educationWarning =
+            "Your application was submitted, but optional education history could not be saved.";
           logStageError("education_save", extractErrorCode(eduError));
         }
       } catch (err) {
+        educationSaved = false;
+        educationWarning =
+          "Your application was submitted, but optional education history could not be saved.";
         logStageError("education_save", extractErrorCode(err));
       }
     }
@@ -746,6 +791,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
+        educationSaved,
+        ...(educationWarning ? { educationWarning } : {}),
         application: {
           applicationNumber: appRow.application_number,
           status: appRow.status,

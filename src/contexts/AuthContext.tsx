@@ -30,12 +30,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /**
- * Loads the authoritative user profile from `profiles` (unified schema)
- * with fallback to legacy `users` table using the authenticated Supabase session.
+ * Loads the authoritative user profile from `admission_profiles` (Auth-linked schema)
+ * with fallback strictly by exact UUID to legacy `users`.
  */
 async function fetchAuthoritativeUser(userId: string, email: string): Promise<User | null> {
   const { data: profile, error: profileError } = await supabaseBrowser
-    .from('profiles')
+    .from('admission_profiles')
     .select('id, email, full_name, role, is_active, is_approved, created_at')
     .eq('id', userId)
     .maybeSingle();
@@ -52,15 +52,41 @@ async function fetchAuthoritativeUser(userId: string, email: string): Promise<Us
     };
   }
 
-  const { data: legacyUser, error: legacyError } = await supabaseBrowser
+  let legacyUser: {
+    id: string;
+    email: string | null;
+    full_name: string | null;
+    role: string | null;
+    is_active: boolean | null;
+    is_approved?: boolean | null;
+    created_at?: string;
+    last_login?: string;
+  } | null = null;
+
+  const { data: legacyWithApproval, error: legacyError } = await supabaseBrowser
     .from('users')
     .select('id, email, full_name, role, is_active, is_approved, created_at, last_login')
     .eq('id', userId)
     .maybeSingle();
 
-  if (!legacyError && legacyUser && (legacyUser.role === 'admin' || legacyUser.role === 'teacher' || legacyUser.role === 'student')) {
+  if (legacyError?.code === '42703') {
+    const { data: legacyBasic, error: legacyBasicError } = await supabaseBrowser
+      .from('users')
+      .select('id, email, full_name, role, is_active, created_at, last_login')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!legacyBasicError) {
+      legacyUser = legacyBasic;
+    }
+  } else if (!legacyError) {
+    legacyUser = legacyWithApproval;
+  }
+
+  if (legacyUser && (legacyUser.role === 'admin' || legacyUser.role === 'teacher' || legacyUser.role === 'student')) {
     const isApproved =
-      legacyUser.is_approved === undefined ? legacyUser.is_active === true : legacyUser.is_approved === true;
+      'is_approved' in legacyUser && legacyUser.is_approved !== undefined
+        ? legacyUser.is_approved === true
+        : legacyUser.is_active === true;
     return {
       id: legacyUser.id,
       email: legacyUser.email || email,

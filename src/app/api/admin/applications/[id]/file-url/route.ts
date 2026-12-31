@@ -22,7 +22,12 @@ export async function GET(
   const kind = searchParams.get("kind");
   const requestedPath = searchParams.get("path") || "";
 
-  if (!requestedPath || requestedPath.includes("..")) {
+  if (
+    !requestedPath ||
+    requestedPath.includes("..") ||
+    requestedPath.includes("\\") ||
+    requestedPath.startsWith("/")
+  ) {
     return NextResponse.json({ error: "Invalid file path." }, { status: 400 });
   }
 
@@ -70,13 +75,26 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      url: signed.signedUrl,
-      expiresInSeconds: SIGNED_URL_TTL_SECONDS,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        url: signed.signedUrl,
+        expiresInSeconds: SIGNED_URL_TTL_SECONDS,
+      },
+      { headers: { "Cache-Control": "no-store, private" } }
+    );
   } catch (err) {
-    console.error("[admin/applications/[id]/file-url]", err);
+    const code =
+      err && typeof err === "object" && "code" in err && typeof err.code === "string"
+        ? err.code.slice(0, 64)
+        : "UNKNOWN";
+    console.error(
+      JSON.stringify({
+        scope: "admin.applications.file_url",
+        stage: "create_signed_url",
+        code,
+      })
+    );
     return NextResponse.json(
       { error: "Failed to create signed file URL." },
       { status: 500 }

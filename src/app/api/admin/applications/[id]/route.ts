@@ -10,6 +10,28 @@ const reviewActionSchema = z.object({
   adminNotes: z.string().max(2000).optional().default(""),
 });
 
+function extractSafeErrorCode(err: unknown): string {
+  if (!err || typeof err !== "object") return "UNKNOWN";
+  const record = err as { code?: unknown; name?: unknown };
+  if (typeof record.code === "string" && record.code.trim()) {
+    return record.code.trim().slice(0, 64);
+  }
+  if (typeof record.name === "string" && record.name.trim()) {
+    return record.name.trim().slice(0, 64);
+  }
+  return "UNKNOWN";
+}
+
+function logReviewError(stage: string, code: string) {
+  console.error(
+    JSON.stringify({
+      scope: "admin.applications.review",
+      stage,
+      code,
+    })
+  );
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -47,7 +69,7 @@ export async function GET(
       },
     });
   } catch (err) {
-    console.error("[admin/applications/[id] GET]", err);
+    logReviewError("get_unexpected", extractSafeErrorCode(err));
     return NextResponse.json(
       { error: "Failed to load application details." },
       { status: 500 }
@@ -104,7 +126,7 @@ export async function PATCH(
       .single();
 
     if (updateError || !updated) {
-      console.error("[admin/applications/[id] PATCH]", updateError?.message);
+      logReviewError("update_application", extractSafeErrorCode(updateError));
       return NextResponse.json(
         { error: "Failed to update application status." },
         { status: 500 }
@@ -112,18 +134,26 @@ export async function PATCH(
     }
 
     const isApproved = status === "approved";
+    const warnings: string[] = [];
+    let accountConflict = false;
 
-    // Sync approval state on profiles (teachers ONLY gain access after approval)
-    await supabaseAdmin
-      .from("profiles")
+    // Sync approval state on Auth-linked `admission_profiles` (teachers ONLY gain access after approval)
+    const { error: profileSyncError } = await supabaseAdmin
+      .from("admission_profiles")
       .update({
         is_approved: isApproved,
+        is_active: status !== "rejected",
         updated_at: now,
       })
       .eq("id", existing.user_id);
 
-    // Sync legacy `users` table if a row exists
-    await supabaseAdmin
+    if (profileSyncError) {
+      logReviewError("sync_admission_profile", extractSafeErrorCode(profileSyncError));
+      warnings.push("Application status updated, but admission profile sync encountered an issue.");
+    }
+
+    // Sync legacy `users` table strictly by exact UUID if a matching row exists
+    const { error: legacyUserError } = await supabaseAdmin
       .from("users")
       .update({
         is_approved: isApproved,
@@ -132,38 +162,68 @@ export async function PATCH(
       })
       .eq("id", existing.user_id);
 
-    // When approving, optionally ensure legacy student/teacher/enrollment records exist
+    if (legacyUserError && legacyUserError.code !== "42703" && legacyUserError.code !== "PGRST204") {
+      logReviewError("sync_legacy_user", extractSafeErrorCode(legacyUserError));
+    }
+
+    // When approving, create linked student/teacher/enrollment records without auto-merging legacy accounts by email
     if (isApproved) {
       if (existing.applicant_type === "student") {
-        const { data: existingStudent } = await supabaseAdmin
+        const { data: studentByUser, error: studentLookupError } = await supabaseAdmin
           .from("students")
-          .select("id")
-          .eq("email", existing.email)
+          .select("id, user_id")
+          .eq("user_id", existing.user_id)
           .maybeSingle();
 
-        let studentId = existingStudent?.id as string | undefined;
+        if (studentLookupError) {
+          logReviewError("lookup_student_by_user", extractSafeErrorCode(studentLookupError));
+        }
+
+        let studentId = studentByUser?.id as string | undefined;
+
         if (!studentId) {
-          const { data: createdStudent } = await supabaseAdmin
+          // Check email ONLY to detect an existing unlinked/conflicting record — NEVER auto-merge by email
+          const { data: studentByEmail } = await supabaseAdmin
             .from("students")
-            .insert({
-              user_id: existing.user_id,
-              full_name: existing.full_name,
-              email: existing.email,
-              phone: existing.phone,
-              country: existing.country,
-              age: existing.age ?? 18,
-              language: existing.preferred_language || "en",
-              guardian_name: existing.guardian_name || null,
-              guardian_phone: existing.guardian_phone || null,
-              status: "active",
-            })
-            .select("id")
+            .select("id, user_id")
+            .eq("email", existing.email)
             .maybeSingle();
-          studentId = createdStudent?.id;
+
+          if (studentByEmail) {
+            accountConflict = true;
+            logReviewError("student_email_conflict", "EMAIL_CONFLICT_NO_AUTOMERGE");
+            warnings.push(
+              "An existing student record already uses this email with a different or unlinked ID. No automatic merge was performed; please link manually if appropriate."
+            );
+          } else {
+            const { data: createdStudent, error: createStudentError } = await supabaseAdmin
+              .from("students")
+              .insert({
+                user_id: existing.user_id,
+                full_name: existing.full_name,
+                email: existing.email,
+                phone: existing.phone,
+                country: existing.country,
+                age: existing.age ?? 18,
+                language: existing.preferred_language || "en",
+                guardian_name: existing.guardian_name || null,
+                guardian_phone: existing.guardian_phone || null,
+                status: "active",
+              })
+              .select("id")
+              .maybeSingle();
+
+            if (createStudentError) {
+              logReviewError("create_student", extractSafeErrorCode(createStudentError));
+              warnings.push("Application approved, but student record creation encountered an issue.");
+            } else {
+              studentId = createdStudent?.id;
+            }
+          }
         }
 
         if (studentId && existing.course_id) {
-          await supabaseAdmin
+          const { error: enrollError } = await supabaseAdmin
             .from("enrollments")
             .upsert(
               {
@@ -175,30 +235,63 @@ export async function PATCH(
               },
               { onConflict: "student_id,course_id" }
             );
+          if (enrollError) {
+            logReviewError("upsert_enrollment", extractSafeErrorCode(enrollError));
+            warnings.push("Student approved, but course enrollment sync encountered an issue.");
+          }
         }
       } else if (existing.applicant_type === "teacher") {
-        const { data: existingTeacher } = await supabaseAdmin
+        const { data: teacherByUser, error: teacherLookupError } = await supabaseAdmin
           .from("teachers")
-          .select("id")
-          .eq("email", existing.email)
+          .select("id, user_id")
+          .eq("user_id", existing.user_id)
           .maybeSingle();
 
-        if (!existingTeacher) {
-          await supabaseAdmin.from("teachers").insert({
-            user_id: existing.user_id,
-            full_name: existing.full_name,
-            email: existing.email,
-            phone: existing.phone,
-            country: existing.country,
-            specialization: existing.specialization || "General Islamic Studies",
-            credentials: existing.qualification || null,
-            status: "active",
-          });
-        } else {
-          await supabaseAdmin
+        if (teacherLookupError) {
+          logReviewError("lookup_teacher_by_user", extractSafeErrorCode(teacherLookupError));
+        }
+
+        if (teacherByUser) {
+          const { error: teacherUpdateError } = await supabaseAdmin
             .from("teachers")
             .update({ status: "active", updated_at: now })
-            .eq("id", existingTeacher.id);
+            .eq("id", teacherByUser.id);
+          if (teacherUpdateError) {
+            logReviewError("activate_teacher", extractSafeErrorCode(teacherUpdateError));
+            warnings.push("Application approved, but teacher activation encountered an issue.");
+          }
+        } else {
+          // Check email ONLY to detect an existing unlinked/conflicting record — NEVER auto-merge by email
+          const { data: teacherByEmail } = await supabaseAdmin
+            .from("teachers")
+            .select("id, user_id")
+            .eq("email", existing.email)
+            .maybeSingle();
+
+          if (teacherByEmail) {
+            accountConflict = true;
+            logReviewError("teacher_email_conflict", "EMAIL_CONFLICT_NO_AUTOMERGE");
+            warnings.push(
+              "An existing teacher record already uses this email with a different or unlinked ID. No automatic merge was performed; please link manually if appropriate."
+            );
+          } else {
+            const { error: createTeacherError } = await supabaseAdmin
+              .from("teachers")
+              .insert({
+                user_id: existing.user_id,
+                full_name: existing.full_name,
+                email: existing.email,
+                phone: existing.phone,
+                country: existing.country,
+                specialization: existing.specialization || "General Islamic Studies",
+                credentials: existing.qualification || null,
+                status: "active",
+              });
+            if (createTeacherError) {
+              logReviewError("create_teacher", extractSafeErrorCode(createTeacherError));
+              warnings.push("Application approved, but teacher record creation encountered an issue.");
+            }
+          }
         }
       }
     }
@@ -206,9 +299,11 @@ export async function PATCH(
     return NextResponse.json({
       success: true,
       application: updated,
+      ...(accountConflict ? { accountConflict: true } : {}),
+      ...(warnings.length > 0 ? { warnings } : {}),
     });
   } catch (err) {
-    console.error("[admin/applications/[id] PATCH] Unexpected:", err);
+    logReviewError("patch_unexpected", extractSafeErrorCode(err));
     return NextResponse.json(
       { error: "Failed to update application." },
       { status: 500 }

@@ -119,14 +119,33 @@ async function authenticateBearer(
       };
     }
 
-    // Check `profiles` first (unified schema)
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
+    // Check `admission_profiles` first (Auth-linked admission schema, leaves legacy `profiles` untouched)
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("admission_profiles")
       .select("id, email, role, is_active, is_approved")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profile && (profile.role === "admin" || profile.role === "teacher" || profile.role === "student")) {
+    if (profileError) {
+      const code =
+        typeof profileError.code === "string" && profileError.code.trim()
+          ? profileError.code.trim().slice(0, 64)
+          : "UNKNOWN";
+      console.error(
+        JSON.stringify({
+          scope: "auth.server",
+          stage: "admission_profiles_lookup",
+          code,
+        })
+      );
+    }
+
+    if (
+      profile &&
+      (profile.role === "admin" ||
+        profile.role === "teacher" ||
+        profile.role === "student")
+    ) {
       return {
         identity: {
           id: profile.id,
@@ -138,21 +157,62 @@ async function authenticateBearer(
       };
     }
 
-    // Fallback check against legacy `users` table
-    const { data: legacyUser } = await supabaseAdmin
+    // Fallback check strictly by exact UUID against legacy `users` table (never auto-match by email)
+    let legacyUser: {
+      id: string;
+      email: string | null;
+      role: string | null;
+      is_active: boolean | null;
+      is_approved?: boolean | null;
+    } | null = null;
+
+    const { data: legacyWithApproval, error: legacyError } = await supabaseAdmin
       .from("users")
-      .select("id, email, role, is_active")
+      .select("id, email, role, is_active, is_approved")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (legacyUser && (legacyUser.role === "admin" || legacyUser.role === "teacher" || legacyUser.role === "student")) {
+    if (legacyError?.code === "42703") {
+      // Older schema without `is_approved` column on `users`
+      const { data: legacyBasic } = await supabaseAdmin
+        .from("users")
+        .select("id, email, role, is_active")
+        .eq("id", user.id)
+        .maybeSingle();
+      legacyUser = legacyBasic;
+    } else if (legacyError) {
+      const code =
+        typeof legacyError.code === "string" && legacyError.code.trim()
+          ? legacyError.code.trim().slice(0, 64)
+          : "UNKNOWN";
+      console.error(
+        JSON.stringify({
+          scope: "auth.server",
+          stage: "legacy_users_lookup",
+          code,
+        })
+      );
+    } else {
+      legacyUser = legacyWithApproval;
+    }
+
+    if (
+      legacyUser &&
+      (legacyUser.role === "admin" ||
+        legacyUser.role === "teacher" ||
+        legacyUser.role === "student")
+    ) {
+      const isApproved =
+        "is_approved" in legacyUser && legacyUser.is_approved !== undefined
+          ? legacyUser.is_approved === true
+          : legacyUser.is_active === true;
       return {
         identity: {
           id: legacyUser.id,
           email: legacyUser.email || user.email || "",
           role: legacyUser.role,
           isActive: legacyUser.is_active === true,
-          isApproved: legacyUser.is_active === true,
+          isApproved,
         },
       };
     }
