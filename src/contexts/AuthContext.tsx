@@ -32,7 +32,22 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 /**
  * Loads the authoritative user profile from `admission_profiles` (Auth-linked schema)
  * with fallback strictly by exact UUID to legacy `users`.
+ * For administrators, cross-checks `public.is_admission_admin()` so revoked, inactive,
+ * or unapproved linked legacy administrators stay consistent across SQL, API, and UI.
  */
+async function verifyAdmissionAdminStatus(): Promise<boolean> {
+  const { data, error } = await supabaseBrowser.rpc('is_admission_admin');
+  if (error) {
+    // Only fail closed when the RPC exists and denies or errors unexpectedly;
+    // if the migration has not yet been applied (42883/PGRST202), keep existing legacy login behavior.
+    if (error.code === '42883' || error.code === 'PGRST202') {
+      return true;
+    }
+    return false;
+  }
+  return data === true;
+}
+
 async function fetchAuthoritativeUser(userId: string, email: string): Promise<User | null> {
   const { data: profile, error: profileError } = await supabaseBrowser
     .from('admission_profiles')
@@ -40,7 +55,16 @@ async function fetchAuthoritativeUser(userId: string, email: string): Promise<Us
     .eq('id', userId)
     .maybeSingle();
 
-  if (!profileError && profile && (profile.role === 'admin' || profile.role === 'teacher' || profile.role === 'student')) {
+  if (!profileError && profile) {
+    if (profile.role !== 'admin' && profile.role !== 'teacher' && profile.role !== 'student') {
+      return null;
+    }
+    if (profile.role === 'admin') {
+      const stillAuthorized = await verifyAdmissionAdminStatus();
+      if (!stillAuthorized) {
+        return null;
+      }
+    }
     return {
       id: profile.id,
       email: profile.email || email,
@@ -83,6 +107,12 @@ async function fetchAuthoritativeUser(userId: string, email: string): Promise<Us
   }
 
   if (legacyUser && (legacyUser.role === 'admin' || legacyUser.role === 'teacher' || legacyUser.role === 'student')) {
+    if (legacyUser.role === 'admin') {
+      const stillAuthorized = await verifyAdmissionAdminStatus();
+      if (!stillAuthorized) {
+        return null;
+      }
+    }
     const isApproved =
       'is_approved' in legacyUser && legacyUser.is_approved !== undefined
         ? legacyUser.is_approved === true

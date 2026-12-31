@@ -55,6 +55,42 @@ const safeStoragePathSchema = z
     "Invalid file path"
   );
 
+const DRAFT_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
+const UUID_FILENAME_PHOTO_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$/i;
+const UUID_FILENAME_DOC_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|jpg|png)$/i;
+
+/**
+ * Validates and normalizes an admission draft ID / idempotency key.
+ * Returns null if missing or malformed so callers never fall back to a shared folder.
+ */
+export function normalizeDraftId(raw: string | undefined | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return DRAFT_ID_REGEX.test(trimmed) ? trimmed : null;
+}
+
+/**
+ * Confirms an uploaded storage object path strictly belongs to the given draft ID
+ * and matches the expected UUID filename + extension for its upload category.
+ */
+export function isFileOwnedByDraft(
+  objectPath: string,
+  draftId: string,
+  kind: "photo" | "document"
+): boolean {
+  if (!objectPath || !DRAFT_ID_REGEX.test(draftId)) return false;
+  if (objectPath.includes("..") || objectPath.includes("\\") || objectPath.startsWith("/")) {
+    return false;
+  }
+  const expectedPrefix = `pending/${draftId}/`;
+  if (!objectPath.startsWith(expectedPrefix)) return false;
+  const filename = objectPath.slice(expectedPrefix.length);
+  if (!filename || filename.includes("/")) return false;
+  return kind === "photo"
+    ? UUID_FILENAME_PHOTO_REGEX.test(filename)
+    : UUID_FILENAME_DOC_REGEX.test(filename);
+}
+
 export const admissionSubmitSchema = z
   .object({
     applicantType: z.enum(["student", "teacher"]),

@@ -3,6 +3,8 @@ import net from "node:net";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
   admissionSubmitSchema,
+  isFileOwnedByDraft,
+  normalizeDraftId,
   verifyTurnstileToken,
 } from "@/lib/admission/validation";
 import { checkRateLimit, getClientIp } from "@/lib/admission/rate-limit";
@@ -389,11 +391,13 @@ export async function POST(request: Request) {
       }
     }
 
-    // 9. Verify optional uploaded file paths exist in private buckets
+    // 9. Verify optional uploaded file paths belong strictly to THIS draft and exist in private buckets
+    const safeDraftId = normalizeDraftId(input.idempotencyKey);
     const filesToCheck: Array<{
       bucket: "admission-photos" | "admission-documents";
       path: string;
       field: string;
+      kind: "photo" | "document";
     }> = [];
 
     if (input.photoPath) {
@@ -401,6 +405,7 @@ export async function POST(request: Request) {
         bucket: "admission-photos",
         path: input.photoPath,
         field: "photoPath",
+        kind: "photo",
       });
     }
     if (input.applicantType === "teacher" && input.cvPath) {
@@ -408,6 +413,7 @@ export async function POST(request: Request) {
         bucket: "admission-documents",
         path: input.cvPath,
         field: "cvPath",
+        kind: "document",
       });
     }
     for (const certPath of (input.certificatePaths || []).filter(Boolean)) {
@@ -415,10 +421,31 @@ export async function POST(request: Request) {
         bucket: "admission-documents",
         path: certPath,
         field: "certificatePaths",
+        kind: "document",
       });
     }
 
     if (filesToCheck.length > 0) {
+      if (!safeDraftId) {
+        logStageError("file_verification", "INVALID_DRAFT_ID");
+        return errorResponse(
+          400,
+          "INVALID_FILE_REFERENCE",
+          "Invalid application draft reference for uploaded files. Please re-upload your files."
+        );
+      }
+
+      for (const item of filesToCheck) {
+        if (!isFileOwnedByDraft(item.path, safeDraftId, item.kind)) {
+          logStageError("file_verification", "DRAFT_OWNERSHIP_MISMATCH");
+          return errorResponse(
+            400,
+            "INVALID_FILE_REFERENCE",
+            "One of your uploaded files does not match this application draft. Please re-upload it."
+          );
+        }
+      }
+
       try {
         for (const item of filesToCheck) {
           const check = await verifyUploadedFileExists(item.bucket, item.path);

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { UPLOAD_LIMITS } from "@/lib/admission/constants";
-import { verifyFileSignature } from "@/lib/admission/validation";
+import { normalizeDraftId, verifyFileSignature } from "@/lib/admission/validation";
 import { checkRateLimit, getClientIp } from "@/lib/admission/rate-limit";
 import { isSupabaseConfigured } from "@/lib/admission/auth-server";
 
@@ -48,7 +48,8 @@ export async function POST(request: Request) {
     }
     const file = formData.get("file");
     const kindRaw = String(formData.get("kind") || "").toLowerCase();
-    const draftIdRaw = String(formData.get("draftId") || "general");
+    const draftIdRaw = String(formData.get("draftId") || "");
+    const safeDraftId = normalizeDraftId(draftIdRaw);
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Please choose a file to upload." }, { status: 400 });
@@ -56,6 +57,13 @@ export async function POST(request: Request) {
 
     if (kindRaw !== "photo" && kindRaw !== "document") {
       return NextResponse.json({ error: "Invalid file category." }, { status: 400 });
+    }
+
+    if (!safeDraftId) {
+      return NextResponse.json(
+        { error: "Invalid application draft reference. Please refresh and try again." },
+        { status: 400 }
+      );
     }
 
     const kind = kindRaw;
@@ -106,7 +114,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const safeDraftId = draftIdRaw.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "general";
     const objectName = `${crypto.randomUUID()}.${signature.ext}`;
     const objectPath = `pending/${safeDraftId}/${objectName}`;
 
@@ -119,7 +126,11 @@ export async function POST(request: Request) {
       });
 
     if (uploadError) {
-      console.error("[admission/upload] Storage error:", uploadError.message);
+      const code =
+        typeof (uploadError as { code?: unknown }).code === "string"
+          ? String((uploadError as { code?: unknown }).code).slice(0, 64)
+          : "STORAGE_ERROR";
+      console.error(JSON.stringify({ scope: "admissions.upload", stage: "storage_put", code }));
       return NextResponse.json(
         { error: "Could not upload file. Please retry." },
         { status: 500 }
@@ -136,7 +147,11 @@ export async function POST(request: Request) {
       kind,
     });
   } catch (err) {
-    console.error("[admission/upload] Unexpected error:", err);
+    const code =
+      err && typeof err === "object" && "code" in err && typeof err.code === "string"
+        ? err.code.slice(0, 64)
+        : "UNKNOWN";
+    console.error(JSON.stringify({ scope: "admissions.upload", stage: "unexpected", code }));
     return NextResponse.json(
       { error: "Upload failed due to a server error. Please retry." },
       { status: 500 }

@@ -7,6 +7,7 @@ export interface AuthenticatedAdmin {
   id: string;
   email: string;
   role: "admin";
+  legacyUserId?: string | null;
 }
 
 export interface AuthenticatedTeacher {
@@ -41,6 +42,7 @@ interface VerifiedIdentity {
   role: AppRole;
   isActive: boolean;
   isApproved: boolean;
+  legacyUserId?: string | null;
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -119,14 +121,79 @@ async function authenticateBearer(
       };
     }
 
-    // Check `admission_profiles` first (Auth-linked admission schema, leaves legacy `profiles` untouched)
+    // 1. Check `admin_identity_links` up front (global revocation kill-switch across ALL auth paths)
+    const { data: adminLink, error: linkError } = await supabaseAdmin
+      .from("admin_identity_links")
+      .select("legacy_user_id, is_active, revoked_at")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+
+    if (linkError && linkError.code !== "42P01" && linkError.code !== "PGRST205") {
+      const code =
+        typeof linkError.code === "string" && linkError.code.trim()
+          ? linkError.code.trim().slice(0, 64)
+          : "UNKNOWN";
+      console.error(
+        JSON.stringify({
+          scope: "auth.server",
+          stage: "admin_identity_links_lookup",
+          code,
+        })
+      );
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Authorization check failed. Please retry." },
+          { status: 500 }
+        ),
+      };
+    }
+
+    if (adminLink && (adminLink.is_active !== true || adminLink.revoked_at !== null)) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Forbidden — administrator access has been revoked." },
+          { status: 403 }
+        ),
+      };
+    }
+
+    const loadLegacyById = async (legacyId: string) => {
+      const { data: legacyWithApproval, error: legacyError } = await supabaseAdmin
+        .from("users")
+        .select("id, email, role, is_active, is_approved")
+        .eq("id", legacyId)
+        .maybeSingle();
+
+      if (legacyError?.code === "42703") {
+        const { data: legacyBasic } = await supabaseAdmin
+          .from("users")
+          .select("id, email, role, is_active")
+          .eq("id", legacyId)
+          .maybeSingle();
+        return { row: legacyBasic, error: null };
+      }
+      return { row: legacyWithApproval, error: legacyError };
+    };
+
+    const isLegacyAdminValid = (row: {
+      role: string | null;
+      is_active: boolean | null;
+      is_approved?: boolean | null;
+    } | null): boolean => {
+      if (!row || row.role !== "admin" || row.is_active !== true) return false;
+      return "is_approved" in row && row.is_approved !== undefined
+        ? row.is_approved === true
+        : row.is_active === true;
+    };
+
+    // 2. Check `admission_profiles` (Auth-linked admission schema, leaves legacy `profiles` untouched)
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("admission_profiles")
-      .select("id, email, role, is_active, is_approved")
+      .select("id, email, role, is_active, is_approved, legacy_user_id")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profileError) {
+    if (profileError && profileError.code !== "42P01" && profileError.code !== "PGRST205") {
       const code =
         typeof profileError.code === "string" && profileError.code.trim()
           ? profileError.code.trim().slice(0, 64)
@@ -138,14 +205,71 @@ async function authenticateBearer(
           code,
         })
       );
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Authorization check failed. Please retry." },
+          { status: 500 }
+        ),
+      };
     }
 
-    if (
-      profile &&
-      (profile.role === "admin" ||
-        profile.role === "teacher" ||
-        profile.role === "student")
-    ) {
+    if (profile) {
+      if (
+        profile.role !== "admin" &&
+        profile.role !== "teacher" &&
+        profile.role !== "student"
+      ) {
+        return {
+          errorResponse: NextResponse.json(
+            { error: "Forbidden — account role is invalid." },
+            { status: 403 }
+          ),
+        };
+      }
+
+      // If this profile is an admin linked via profile.legacy_user_id OR admin_identity_links,
+      // verify BOTH the active identity link AND the legacy admin record are still valid.
+      const effectiveLegacyId =
+        profile.legacy_user_id || adminLink?.legacy_user_id || null;
+      if (profile.role === "admin" && effectiveLegacyId) {
+        if (!adminLink || adminLink.legacy_user_id !== effectiveLegacyId) {
+          return {
+            errorResponse: NextResponse.json(
+              { error: "Forbidden — administrator identity link is missing or inactive." },
+              { status: 403 }
+            ),
+          };
+        }
+
+        const { row: linkedLegacy, error: linkedError } = await loadLegacyById(
+          effectiveLegacyId
+        );
+        if (linkedError) {
+          console.error(
+            JSON.stringify({
+              scope: "auth.server",
+              stage: "linked_legacy_admin_lookup",
+              code: typeof linkedError.code === "string" ? linkedError.code.slice(0, 64) : "UNKNOWN",
+            })
+          );
+          return {
+            errorResponse: NextResponse.json(
+              { error: "Forbidden — linked administrator status could not be verified." },
+              { status: 403 }
+            ),
+          };
+        }
+
+        if (!isLegacyAdminValid(linkedLegacy)) {
+          return {
+            errorResponse: NextResponse.json(
+              { error: "Forbidden — linked legacy administrator account is inactive or unapproved." },
+              { status: 403 }
+            ),
+          };
+        }
+      }
+
       return {
         identity: {
           id: profile.id,
@@ -153,34 +277,17 @@ async function authenticateBearer(
           role: profile.role,
           isActive: profile.is_active === true,
           isApproved: profile.is_approved === true,
+          legacyUserId: profile.legacy_user_id ?? null,
         },
       };
     }
 
-    // Fallback check strictly by exact UUID against legacy `users` table (never auto-match by email)
-    let legacyUser: {
-      id: string;
-      email: string | null;
-      role: string | null;
-      is_active: boolean | null;
-      is_approved?: boolean | null;
-    } | null = null;
+    // 3. Fallback when NO `admission_profiles` row exists:
+    //    Use active `admin_identity_links.legacy_user_id` if present, else exact UUID `user.id`.
+    const legacyLookupId = adminLink?.legacy_user_id || user.id;
+    const { row: legacyUser, error: legacyError } = await loadLegacyById(legacyLookupId);
 
-    const { data: legacyWithApproval, error: legacyError } = await supabaseAdmin
-      .from("users")
-      .select("id, email, role, is_active, is_approved")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (legacyError?.code === "42703") {
-      // Older schema without `is_approved` column on `users`
-      const { data: legacyBasic } = await supabaseAdmin
-        .from("users")
-        .select("id, email, role, is_active")
-        .eq("id", user.id)
-        .maybeSingle();
-      legacyUser = legacyBasic;
-    } else if (legacyError) {
+    if (legacyError) {
       const code =
         typeof legacyError.code === "string" && legacyError.code.trim()
           ? legacyError.code.trim().slice(0, 64)
@@ -192,8 +299,6 @@ async function authenticateBearer(
           code,
         })
       );
-    } else {
-      legacyUser = legacyWithApproval;
     }
 
     if (
@@ -202,17 +307,27 @@ async function authenticateBearer(
         legacyUser.role === "teacher" ||
         legacyUser.role === "student")
     ) {
+      if (adminLink?.legacy_user_id && !isLegacyAdminValid(legacyUser)) {
+        return {
+          errorResponse: NextResponse.json(
+            { error: "Forbidden — verified administrator link is inactive or unapproved." },
+            { status: 403 }
+          ),
+        };
+      }
+
       const isApproved =
         "is_approved" in legacyUser && legacyUser.is_approved !== undefined
           ? legacyUser.is_approved === true
           : legacyUser.is_active === true;
       return {
         identity: {
-          id: legacyUser.id,
+          id: user.id,
           email: legacyUser.email || user.email || "",
           role: legacyUser.role,
           isActive: legacyUser.is_active === true,
           isApproved,
+          legacyUserId: legacyUser.id,
         },
       };
     }
@@ -254,6 +369,7 @@ export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
       id: identity.id,
       email: identity.email,
       role: "admin",
+      legacyUserId: identity.legacyUserId ?? null,
     },
   };
 }

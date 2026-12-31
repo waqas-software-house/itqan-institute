@@ -42,7 +42,18 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
     const level = searchParams.get('level');
-    const status = searchParams.get('status') || 'published';
+    const requestedStatus = searchParams.get('status') || 'published';
+    let status = 'published';
+
+    if (requestedStatus !== 'published') {
+      const { requireAdmin } = await import('@/lib/admission/auth-server');
+      const auth = await requireAdmin(request);
+      if (!auth.errorResponse) {
+        status = requestedStatus;
+      } else {
+        status = 'published';
+      }
+    }
 
     // Check if environment variables are set; fall back to bundled courses catalog
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
