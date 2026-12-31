@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { motion } from "framer-motion";
+import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Mail, ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import Link from "next/link";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordContent() {
   const { isRTL } = useTranslation();
+  const searchParams = useSearchParams();
+  const isAdminSource = searchParams.get("source") === "admin";
+  const backToLoginHref = isAdminSource ? "/admin-login/" : "/auth/login/";
+
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -21,20 +26,20 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/auth/forgot-password", {
+      const response = await fetch("/api/auth/forgot-password/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
         setIsSuccess(true);
       } else {
-        setError(data.error || "Failed to send reset email");
+        setError(data.error || "Failed to send reset email.");
       }
     } catch {
       setError("An error occurred. Please try again.");
@@ -46,7 +51,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="min-h-screen">
       <Navbar />
-      
+
       <section className="pt-32 pb-20 min-h-[80vh] flex items-center justify-center">
         <div className="max-w-md w-full mx-auto px-4">
           <motion.div
@@ -65,8 +70,8 @@ export default function ForgotPasswordPage() {
                     {isRTL ? "پاس ورڈ بھول گئے؟" : "Forgot Password?"}
                   </h1>
                   <p className={`text-[var(--text-secondary)] ${isRTL ? "arabic-text" : ""}`}>
-                    {isRTL 
-                      ? "اپنا ای میل ایڈریس درج کریں اور ہم آپ کو پاس ورڈ ری سیٹ کرنے کا لنک بھیجیں گے۔" 
+                    {isRTL
+                      ? "اپنا ای میل ایڈریس درج کریں اور ہم آپ کو پاس ورڈ ری سیٹ کرنے کا لنک بھیجیں گے۔"
                       : "Enter your email address and we'll send you a link to reset your password."}
                   </p>
                 </div>
@@ -87,6 +92,7 @@ export default function ForgotPasswordPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      autoComplete="email"
                       className="w-full px-4 py-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all"
                       placeholder={isRTL ? "اپنا ای میل درج کریں" : "Enter your email"}
                       dir={isRTL ? "rtl" : "ltr"}
@@ -114,11 +120,17 @@ export default function ForgotPasswordPage() {
 
                 <div className="mt-6 text-center">
                   <Link
-                    href="/auth/login"
+                    href={backToLoginHref}
                     className={`inline-flex items-center gap-2 text-[var(--primary)] hover:text-[var(--primary)]/80 transition-colors ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
                   >
                     <ArrowLeft className="w-4 h-4" />
-                    {isRTL ? "لاگ ان پر واپس جائیں" : "Back to Login"}
+                    {isAdminSource
+                      ? isRTL
+                        ? "ایڈمن لاگ ان پر واپس جائیں"
+                        : "Back to Admin Login"
+                      : isRTL
+                        ? "لاگ ان پر واپس جائیں"
+                        : "Back to Login"}
                   </Link>
                 </div>
               </>
@@ -133,14 +145,14 @@ export default function ForgotPasswordPage() {
                     <CheckCircle className="w-8 h-8 text-green-500" />
                   </div>
                 </motion.div>
-                
+
                 <h2 className={`text-2xl font-bold text-[var(--text-primary)] mb-2 ${isRTL ? "arabic-text" : ""}`}>
-                  {isRTL ? "ای میل بھیج دی گئی!" : "Email Sent!"}
+                  {isRTL ? "درخواست موصول ہوئی!" : "Check Your Email"}
                 </h2>
                 <p className={`text-[var(--text-secondary)] mb-6 ${isRTL ? "arabic-text" : ""}`}>
-                  {isRTL 
-                    ? `ہم نے ${email} پر پاس ورڈ ری سیٹ کرنے کا لنک بھیج دیا ہے۔ براہ کرم اپنا انباکس چیک کریں۔` 
-                    : `We've sent a password reset link to ${email}. Please check your inbox.`}
+                  {isRTL
+                    ? "اگر اس ای میل کے ساتھ کوئی اکاؤنٹ موجود ہے تو ہم نے پاس ورڈ ری سیٹ کرنے کا لنک بھیج دیا ہے۔ براہ کرم اپنا انباکس اور اسپام فولڈر چیک کریں۔"
+                    : "If an account exists for that email address, we've sent a password reset link. Please check your inbox and spam folder."}
                 </p>
 
                 <div className="space-y-3">
@@ -160,11 +172,17 @@ export default function ForgotPasswordPage() {
 
                 <div className="mt-6 pt-6 border-t border-[var(--border)]">
                   <Link
-                    href="/auth/login"
+                    href={backToLoginHref}
                     className={`inline-flex items-center gap-2 text-[var(--primary)] hover:text-[var(--primary)]/80 transition-colors ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
                   >
                     <ArrowLeft className="w-4 h-4" />
-                    {isRTL ? "لاگ ان پر واپس جائیں" : "Back to Login"}
+                    {isAdminSource
+                      ? isRTL
+                        ? "ایڈمن لاگ ان پر واپس جائیں"
+                        : "Back to Admin Login"
+                      : isRTL
+                        ? "لاگ ان پر واپس جائیں"
+                        : "Back to Login"}
                   </Link>
                 </div>
               </div>
@@ -175,5 +193,23 @@ export default function ForgotPasswordPage() {
 
       <Footer />
     </main>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen">
+          <Navbar />
+          <section className="pt-32 pb-20 min-h-[80vh] flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin text-[var(--primary)]" />
+          </section>
+          <Footer />
+        </main>
+      }
+    >
+      <ForgotPasswordContent />
+    </Suspense>
   );
 }

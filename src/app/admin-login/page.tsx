@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Shield, Lock, Mail, AlertCircle, CheckCircle } from "lucide-react";
 import Link from "next/link";
 
 import { useAuth } from "@/contexts/AuthContext";
 
-export default function AdminLoginPage() {
+function AdminLoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login, logout, isAuthenticated, user } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -20,6 +21,13 @@ export default function AdminLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [resetNotice, setResetNotice] = useState("");
+
+  useEffect(() => {
+    if (searchParams.get('reset') === 'success') {
+      setResetNotice('Your password has been updated. Please sign in with your new password.');
+    }
+  }, [searchParams]);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -121,14 +129,14 @@ export default function AdminLoginPage() {
             )}
 
             {/* Success Message */}
-            {success && (
+            {(success || resetNotice) && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-lg"
               >
                 <CheckCircle className="w-4 h-4 flex-shrink-0" />
-                <span className="text-sm">Login successful! Redirecting...</span>
+                <span className="text-sm">{success ? "Login successful! Redirecting..." : resetNotice}</span>
               </motion.div>
             )}
 
@@ -200,7 +208,7 @@ export default function AdminLoginPage() {
                 </span>
               </label>
               <Link
-                href="/auth/forgot-password"
+                href="/auth/forgot-password/?source=admin"
                 className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
               >
                 Forgot password?
@@ -250,5 +258,19 @@ export default function AdminLoginPage() {
         </motion.div>
       </motion.div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-emerald-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+          <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <AdminLoginContent />
+    </Suspense>
   );
 }

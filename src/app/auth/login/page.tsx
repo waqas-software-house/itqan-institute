@@ -47,18 +47,25 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  // Read error from URL query params on mount
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // Read error/reset status from URL query params on mount (allowlisted messages only)
   useEffect(() => {
     const urlError = searchParams.get('error');
     if (urlError) {
-      // Map error codes to user-friendly messages
       const errorMessages: Record<string, string> = {
         'unauthorized': 'Please log in to access this page',
         'invalid_credentials': 'Invalid email or password',
         'session_expired': 'Your session has expired. Please log in again',
         'access_denied': 'You do not have permission to access this page'
       };
-      setError(errorMessages[urlError] || urlError);
+      if (urlError in errorMessages) {
+        setError(errorMessages[urlError]);
+      }
+    }
+
+    if (searchParams.get('reset') === 'success') {
+      setSuccessMessage('Your password has been updated. Please sign in with your new password.');
     }
   }, [searchParams]);
 
@@ -218,14 +225,14 @@ function LoginForm() {
           )}
 
           {/* Success Message */}
-          {success && (
+          {(success || successMessage) && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="mb-4 p-3 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center gap-2 text-green-600 text-sm"
             >
               <CheckCircle className="w-4 h-4 flex-shrink-0" />
-              <span>Login successful! Redirecting...</span>
+              <span>{success ? "Login successful! Redirecting..." : successMessage}</span>
             </motion.div>
           )}
 
@@ -284,7 +291,7 @@ function LoginForm() {
                 />
                 <p className="text-gray-500 dark:text-gray-400 mt-1">*الإتقان للدراسات الإسلامية والعربية* Al-Itqan Institute for Islamic & Arabic Studies</p>
               </label>
-              <Link href="/auth/forgot-password" className={`text-[var(--primary)] text-sm hover:underline ${isRTL ? "arabic-text" : ""}`}>
+              <Link href="/auth/forgot-password/" className={`text-[var(--primary)] text-sm hover:underline ${isRTL ? "arabic-text" : ""}`}>
                 {t("login.forgotPassword") || "Forgot password?"}
               </Link>
             </div>

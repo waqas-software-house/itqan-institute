@@ -6,6 +6,9 @@ const publicPaths = [
   '/',
   '/auth/login',
   '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/callback',
   '/admission',
   '/about',
   '/contact',
@@ -48,7 +51,15 @@ export function middleware(request: NextRequest) {
   // For API routes, check authentication
   if (pathname.startsWith('/api/')) {
     // Allow public API routes
-    const publicApiRoutes = ['/api/auth/login', '/api/auth/register', '/api/admissions', '/api/courses', '/api/register'];
+    const publicApiRoutes = [
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/forgot-password',
+      '/api/auth/reset-password',
+      '/api/admissions',
+      '/api/courses',
+      '/api/register',
+    ];
     if (publicApiRoutes.some(route => pathname === route || pathname.startsWith(route))) {
       return NextResponse.next();
     }

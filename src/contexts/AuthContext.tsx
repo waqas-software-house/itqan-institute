@@ -138,8 +138,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const mountedRef = useRef(true);
 
+  const isPasswordRecoveryRoute = useCallback((): boolean => {
+    if (typeof window === 'undefined') return false;
+    const pathname = window.location.pathname || '';
+    const hash = window.location.hash || '';
+    return pathname.startsWith('/auth/reset-password') || hash.includes('type=recovery');
+  }, []);
+
   const checkAuth = useCallback(async () => {
     try {
+      // Never auto-signout or promote a password recovery session into a full dashboard session
+      if (isPasswordRecoveryRoute()) {
+        clearClientAuthState();
+        if (mountedRef.current) {
+          setUser(null);
+          setAccessToken(null);
+        }
+        return;
+      }
+
       const { data: { session }, error } = await supabaseBrowser.auth.getSession();
 
       if (error || !session?.user || !session.access_token) {
@@ -200,7 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [isPasswordRecoveryRoute]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -208,6 +225,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabaseBrowser.auth.onAuthStateChange(
       async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY' || isPasswordRecoveryRoute()) {
+          clearClientAuthState();
+          if (mountedRef.current) {
+            setUser(null);
+            setAccessToken(null);
+          }
+          return;
+        }
+
         if (event === 'SIGNED_OUT' || !session?.user || !session.access_token) {
           clearClientAuthState();
           if (mountedRef.current) {
@@ -253,7 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mountedRef.current = false;
       subscription.unsubscribe();
     };
-  }, [checkAuth]);
+  }, [checkAuth, isPasswordRecoveryRoute]);
 
   // Authenticate strictly through Supabase Auth so every protected API call receives a real JWT.
   const login = useCallback(
