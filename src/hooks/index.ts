@@ -9,4 +9,6 @@ export {
   useRealtimeData,
   useAdminDashboard,
   useAdminRegistrations,
+  type Registration,
+  type RegistrationFilters,
 } from './use-realtime-data';

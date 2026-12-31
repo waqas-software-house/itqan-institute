@@ -13,3 +13,8 @@ export { PageHeader } from './PageHeader';
 export { FilterSelect } from './FilterSelect';
 export { ConfirmDialog } from './ConfirmDialog';
 export { AdminLayout } from './AdminLayout';
+export {
+  RecordDetailsModal,
+  type RecordDetailsData,
+  type DetailsEducationItem,
+} from './RecordDetailsModal';

@@ -130,13 +130,17 @@ export const adminClasses = {
 
 // Status colors mapping
 export const statusColors: Record<string, string> = {
+  default: adminClasses.badge.default,
   active: adminClasses.badge.success,
   pending: adminClasses.badge.warning,
+  under_review: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
+  deferred: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
   inactive: adminClasses.badge.default,
   suspended: adminClasses.badge.error,
   rejected: adminClasses.badge.error,
   approved: adminClasses.badge.success,
   completed: adminClasses.badge.success,
+  enrolled: adminClasses.badge.primary,
   draft: adminClasses.badge.default,
   published: adminClasses.badge.success,
   archived: adminClasses.badge.default,

@@ -1,55 +1,132 @@
 'use client';
 
-import { useCallback } from 'react';
-import { usePaginatedData, useAdminMutation } from './use-admin-data';
+import { useCallback, useEffect, useState } from 'react';
+import { supabaseBrowser } from '@/lib/supabase-browser';
 import { authFetch } from '@/lib/api-client';
+import { useAdminMutation } from './use-admin-data';
+import { useToastHelpers } from './use-toast';
+import type { ClientAdmissionData } from '@/lib/admin-format';
 
 export interface Teacher {
   id: string;
-  user_id?: string;
+  user_id?: string | null;
   full_name: string;
   email: string;
-  phone?: string;
-  specialization?: string[];
-  qualifications?: string;
-  experience_years?: number;
-  bio?: string;
-  status: 'active' | 'inactive' | 'suspended' | 'pending';
-  is_approved: boolean;
+  phone?: string | null;
+  country?: string | null;
+  specialization?: string | string[] | null;
+  qualification?: string | null;
+  qualifications?: string | null;
+  experience_years?: number | string | null;
+  languages_known?: string[] | null;
+  bio?: string | null;
+  status: 'active' | 'inactive' | 'suspended' | 'pending' | 'approved' | 'rejected';
+  is_approved?: boolean;
+  approved_at?: string | null;
   created_at: string;
   updated_at?: string;
-  avatar_url?: string;
+  avatar_url?: string | null;
+  admission?: ClientAdmissionData;
 }
 
-export function useTeachers(initialPage = 1, initialLimit = 10) {
-  const fetchTeachers = useCallback(async (page: number, limit: number, search: string) => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-      ...(search && { search }),
-    });
+export interface TeacherQueryFilters {
+  status?: string;
+  admissionStatus?: string;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}
 
-    const res = await authFetch(`/api/admin/teachers?${params}`, {
-      redirectOnUnauthorized: true,
-    });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'Failed to fetch teachers');
+export function useTeachers(
+  initialPage = 1,
+  initialLimit = 10,
+  filters: TeacherQueryFilters = {}
+) {
+  const [page, setPage] = useState(initialPage);
+  const [limit, setLimit] = useState(initialLimit);
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState<Teacher[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { error: showError } = useToastHelpers();
+
+  const { status, admissionStatus, sortBy, sortDir } = filters;
+
+  const fetchTeachers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: limit.toString(),
+        ...(search && { search }),
+        ...(status && { status }),
+        ...(admissionStatus && { admissionStatus }),
+        ...(sortBy && { sortBy }),
+        ...(sortDir && { sortDir }),
+      });
+
+      const res = await authFetch(`/api/admin/teachers?${params}`, {
+        redirectOnUnauthorized: true,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to fetch teachers');
+      }
+
+      setData((json.teachers || []) as Teacher[]);
+      setTotal(Number(json.total || 0));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch teachers';
+      setError(message);
+      showError(`Failed to load teachers: ${message}`);
+    } finally {
+      setLoading(false);
     }
+  }, [page, limit, search, status, admissionStatus, sortBy, sortDir]);
 
-    const data = await res.json();
-    return { data: data.teachers || [], total: data.total || 0 };
-  }, []);
+  useEffect(() => {
+    void fetchTeachers();
+  }, [fetchTeachers]);
 
-  return usePaginatedData<Teacher>('teachers', fetchTeachers, {
-    initialPage,
-    initialLimit,
-  });
+  useEffect(() => {
+    const channel = supabaseBrowser
+      .channel('admin-teachers-paginated')
+      .on(
+        'postgres_changes' as any,
+        { event: '*', schema: 'public', table: 'teachers' },
+        () => {
+          void fetchTeachers();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabaseBrowser.removeChannel(channel);
+    };
+  }, [fetchTeachers]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  return {
+    data,
+    total,
+    page,
+    limit,
+    search,
+    loading,
+    error,
+    totalPages,
+    setPage,
+    setLimit,
+    setSearch,
+    refetch: fetchTeachers,
+  };
 }
 
 export function useTeacherMutations() {
-  const createMutation = useAdminMutation<Teacher>('teachers');
-  const updateMutation = useAdminMutation<Teacher>('teachers');
+  const createMutation = useAdminMutation<{ teacher: Teacher }>('teachers');
+  const updateMutation = useAdminMutation<{ teacher: Teacher }>('teachers');
   const deleteMutation = useAdminMutation<void>('teachers');
 
   const createTeacher = async (teacherData: Partial<Teacher>) => {
@@ -60,11 +137,11 @@ export function useTeacherMutations() {
           body: JSON.stringify(teacherData),
           redirectOnUnauthorized: true,
         });
+        const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to create teacher');
+          throw new Error(json.error || 'Failed to create teacher');
         }
-        return res.json();
+        return json;
       },
       { successMessage: 'Teacher created successfully' }
     );
@@ -78,11 +155,11 @@ export function useTeacherMutations() {
           body: JSON.stringify(teacherData),
           redirectOnUnauthorized: true,
         });
+        const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to update teacher');
+          throw new Error(json.error || 'Failed to update teacher');
         }
-        return res.json();
+        return json;
       },
       { successMessage: 'Teacher updated successfully' }
     );
@@ -95,9 +172,9 @@ export function useTeacherMutations() {
           method: 'DELETE',
           redirectOnUnauthorized: true,
         });
+        const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to delete teacher');
+          throw new Error(json.error || 'Failed to delete teacher');
         }
       },
       { successMessage: 'Teacher deleted successfully' }

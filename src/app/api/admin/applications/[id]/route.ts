@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isValidUuid, requireAdmin } from "@/lib/admission/auth-server";
+import { enrichApplications, type ApplicationRow } from "@/lib/admission/admin-records";
 
 export const dynamic = "force-dynamic";
 
@@ -55,24 +56,22 @@ export async function GET(
       return NextResponse.json({ error: "Application not found." }, { status: 404 });
     }
 
-    const { data: education } = await supabaseAdmin
-      .from("application_education")
-      .select("*")
-      .eq("application_id", id)
-      .order("created_at", { ascending: true });
-
-    return NextResponse.json({
-      success: true,
-      application: {
-        ...application,
-        education: education || [],
-      },
+    const [enriched] = await enrichApplications([application as ApplicationRow], {
+      includeEducation: true,
     });
+
+    return NextResponse.json(
+      {
+        success: true,
+        application: enriched,
+      },
+      { headers: { "Cache-Control": "no-store, private" } }
+    );
   } catch (err) {
     logReviewError("get_unexpected", extractSafeErrorCode(err));
     return NextResponse.json(
       { error: "Failed to load application details." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "no-store, private" } }
     );
   }
 }

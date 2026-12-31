@@ -2,8 +2,21 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdmin } from "@/lib/admission/auth-server";
 import { sanitizeSearchTerm } from "@/lib/admission/validation";
+import {
+  enrichApplications,
+  type ApplicationRow,
+} from "@/lib/admission/admin-records";
 
 export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = { "Cache-Control": "no-store, private" };
+const SORTABLE_COLUMNS = new Set([
+  "created_at",
+  "full_name",
+  "status",
+  "reviewed_at",
+  "application_number",
+]);
 
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
@@ -13,9 +26,12 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20));
-    const status = searchParams.get("status") || "";
-    const applicantType = searchParams.get("type") || "";
+    const status = (searchParams.get("status") || "").trim();
+    const applicantType = (searchParams.get("type") || "").trim();
     const search = sanitizeSearchTerm(searchParams.get("search"));
+    const sortByRaw = (searchParams.get("sortBy") || "created_at").trim();
+    const sortBy = SORTABLE_COLUMNS.has(sortByRaw) ? sortByRaw : "created_at";
+    const sortDir = (searchParams.get("sortDir") || "desc").trim().toLowerCase() === "asc";
 
     let query = supabaseAdmin
       .from("applications")
@@ -31,6 +47,7 @@ export async function GET(request: Request) {
           country_code,
           country,
           city,
+          full_address,
           age,
           preferred_language,
           guardian_name,
@@ -48,6 +65,9 @@ export async function GET(request: Request) {
           cv_path,
           certificate_paths,
           message,
+          student_record_id,
+          teacher_record_id,
+          admission_record_id,
           status,
           is_flagged,
           flag_reason,
@@ -59,7 +79,7 @@ export async function GET(request: Request) {
         `,
         { count: "exact" }
       )
-      .order("created_at", { ascending: false })
+      .order(sortBy, { ascending: sortDir })
       .range((page - 1) * limit, page * limit - 1);
 
     if (
@@ -85,23 +105,30 @@ export async function GET(request: Request) {
       console.error("[admin/applications GET]", error.message);
       return NextResponse.json(
         { error: "Failed to load applications." },
-        { status: 500 }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      applications: data || [],
-      total: count || 0,
-      page,
-      limit,
-      totalPages: Math.max(1, Math.ceil((count || 0) / limit)),
+    const enriched = await enrichApplications((data || []) as ApplicationRow[], {
+      includeEducation: true,
     });
+
+    return NextResponse.json(
+      {
+        success: true,
+        applications: enriched,
+        total: count || 0,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil((count || 0) / limit)),
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     console.error("[admin/applications GET] Unexpected:", err);
     return NextResponse.json(
       { error: "Failed to load applications." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

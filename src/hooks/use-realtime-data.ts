@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { authFetch } from '@/lib/api-client';
+import type { ClientAdmissionData } from '@/lib/admin-format';
 
 // Generic hook for fetching and subscribing to data
 export function useRealtimeData<T>(
@@ -550,44 +551,56 @@ export function useStudentCertificates(studentId: string | null) {
 }
 
 // Admin Registrations Hook with real-time updates
-interface Registration {
+export interface Registration {
   id: string;
+  user_id?: string | null;
   user_type: 'student' | 'teacher';
   full_name: string;
   email: string;
-  phone: string;
-  country: string;
-  age?: number;
-  language?: string;
-  guardian_name?: string;
-  guardian_phone?: string;
-  course_id?: string;
-  preferred_timing?: string;
-  start_date?: string;
-  specialization?: string;
-  qualifications?: string;
-  experience_years?: number;
-  bio?: string;
-  cv_url?: string;
-  certification_url?: string;
-  languages_known?: string[];
-  status: 'pending' | 'approved' | 'rejected' | 'inactive' | 'suspended';
-  reviewed_by?: string;
-  reviewed_at?: string;
-  admin_notes?: string;
-  original_id: string;
+  phone?: string | null;
+  country?: string | null;
+  city?: string | null;
+  full_address?: string | null;
+  age?: number | null;
+  language?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+  guardian_relation?: string | null;
+  course_id?: string | null;
+  preferred_timing?: string | null;
+  start_date?: string | null;
+  specialization?: string | null;
+  qualification?: string | null;
+  qualifications?: string | null;
+  experience_years?: number | string | null;
+  bio?: string | null;
+  cv_url?: string | null;
+  certification_url?: string | null;
+  languages_known?: string[] | null;
+  status: 'pending' | 'approved' | 'rejected' | 'inactive' | 'suspended' | 'under_review' | 'deferred';
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  admin_notes?: string | null;
+  original_id?: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
   courses?: { title: string };
+  admission?: ClientAdmissionData;
 }
 
-interface RegistrationFilters {
+export interface RegistrationFilters {
   status?: string;
   userType?: string;
-  search?: string;
+  admissionStatus?: string;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
 }
 
-export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
+export function useAdminRegistrations(
+  initialPage = 1,
+  initialLimit = 10,
+  filters: RegistrationFilters = {}
+) {
   const [data, setData] = useState<Registration[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(initialPage);
@@ -596,31 +609,38 @@ export function useAdminRegistrations(initialPage = 1, initialLimit = 10) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const { status, userType, admissionStatus, sortBy, sortDir } = filters;
+
   const fetchRegistrations = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({
         page: page.toString(),
         limit: limit.toString(),
-        ...(search && { search })
+        ...(search && { search }),
+        ...(status && { status }),
+        ...(userType && { userType }),
+        ...(admissionStatus && { admissionStatus }),
+        ...(sortBy && { sortBy }),
+        ...(sortDir && { sortDir }),
       });
 
       const res = await authFetch(`/api/admin/registrations?${params}`, {
         redirectOnUnauthorized: true
       });
-      const data = await res.json();
+      const json = await res.json().catch(() => ({}));
 
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(json.error || 'Failed to fetch registrations');
 
-      setData((data.registrations || []) as Registration[]);
-      setTotal(data.pagination?.total || data.registrations?.length || 0);
+      setData((json.registrations || []) as Registration[]);
+      setTotal(Number(json.total ?? json.pagination?.total ?? json.registrations?.length ?? 0));
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search]);
+  }, [page, limit, search, status, userType, admissionStatus, sortBy, sortDir]);
 
   useEffect(() => {
     fetchRegistrations();
