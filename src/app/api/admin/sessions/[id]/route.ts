@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/admission/auth-server';
+import { requireAdmin, isValidUuid } from '@/lib/admission/auth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +14,9 @@ export async function DELETE(
   try {
     const { id } = await params;
 
-    if (!id) {
+    if (!id || !isValidUuid(id)) {
       return NextResponse.json(
-        { error: 'Session ID is required' },
+        { error: 'Valid session ID is required' },
         { status: 400 }
       );
     }
@@ -34,9 +34,9 @@ export async function DELETE(
       );
     }
 
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Session deleted successfully' 
+    return NextResponse.json({
+      success: true,
+      message: 'Session deleted successfully',
     });
   } catch (error: unknown) {
     console.error('Error deleting session:', error);
@@ -58,11 +58,18 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
 
-    if (!id) {
+    if (!id || !isValidUuid(id)) {
       return NextResponse.json(
-        { error: 'Session ID is required' },
+        { error: 'Valid session ID is required' },
         { status: 400 }
       );
+    }
+
+    if (body.course_id !== undefined && body.course_id !== null && !isValidUuid(body.course_id)) {
+      return NextResponse.json({ error: 'Invalid course_id' }, { status: 400 });
+    }
+    if (body.teacher_id !== undefined && body.teacher_id !== null && !isValidUuid(body.teacher_id)) {
+      return NextResponse.json({ error: 'Invalid teacher_id' }, { status: 400 });
     }
 
     const allowedFields = [
@@ -98,7 +105,7 @@ export async function PATCH(
       .update(updates)
       .eq('id', id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error('Error updating session:', error);

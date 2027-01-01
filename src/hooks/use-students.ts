@@ -6,6 +6,7 @@ import { authFetch } from '@/lib/api-client';
 import { useAdminMutation } from './use-admin-data';
 import { useToastHelpers } from './use-toast';
 import type { ClientAdmissionData } from '@/lib/admin-format';
+import { emitDataChanged, useDataSyncListener } from '@/lib/data-sync';
 
 export interface Student {
   id: string;
@@ -51,6 +52,8 @@ export function useStudents(
   const [search, setSearch] = useState('');
   const [data, setData] = useState<Student[]>([]);
   const [total, setTotal] = useState(0);
+  const [globalTotal, setGlobalTotal] = useState(0);
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { error: showError } = useToastHelpers();
@@ -81,7 +84,10 @@ export function useStudents(
       }
 
       setData((json.students || []) as Student[]);
-      setTotal(Number(json.total || 0));
+      const nextTotal = Number(json.filteredTotal ?? json.total ?? 0);
+      setTotal(nextTotal);
+      setGlobalTotal(Number(json.globalTotal ?? json.stats?.total ?? nextTotal));
+      setStats(json.stats || null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch students';
       setError(message);
@@ -95,8 +101,10 @@ export function useStudents(
     void fetchStudents();
   }, [fetchStudents]);
 
+  useDataSyncListener(['students', 'applications', 'enrollments'], fetchStudents);
+
   useEffect(() => {
-    const channel = supabaseBrowser
+    const studentsChannel = supabaseBrowser
       .channel('admin-students-paginated')
       .on(
         'postgres_changes' as any,
@@ -107,8 +115,20 @@ export function useStudents(
       )
       .subscribe();
 
+    const appsChannel = supabaseBrowser
+      .channel('admin-students-apps-paginated')
+      .on(
+        'postgres_changes' as any,
+        { event: '*', schema: 'public', table: 'applications' },
+        () => {
+          void fetchStudents();
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabaseBrowser.removeChannel(channel);
+      supabaseBrowser.removeChannel(studentsChannel);
+      supabaseBrowser.removeChannel(appsChannel);
     };
   }, [fetchStudents]);
 
@@ -117,6 +137,8 @@ export function useStudents(
   return {
     data,
     total,
+    globalTotal,
+    stats,
     page,
     limit,
     search,
@@ -147,6 +169,7 @@ export function useStudentMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to create student');
         }
+        emitDataChanged('students', 'dashboard');
         return json;
       },
       { successMessage: 'Student created successfully' }
@@ -165,6 +188,7 @@ export function useStudentMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to update student');
         }
+        emitDataChanged('students', 'dashboard');
         return json;
       },
       { successMessage: 'Student updated successfully' }
@@ -182,6 +206,7 @@ export function useStudentMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to delete student');
         }
+        emitDataChanged('students', 'dashboard', 'enrollments');
       },
       { successMessage: 'Student deleted successfully' }
     );

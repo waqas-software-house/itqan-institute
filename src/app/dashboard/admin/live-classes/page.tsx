@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { authFetch } from "@/lib/api-client";
+import { formatCalendarDate, splitLocalDateTimeInput, NOT_PROVIDED } from "@/lib/admin-format";
+import { emitDataChanged, useDataSyncListener } from "@/lib/data-sync";
 
 interface Course {
   id: string;
@@ -68,6 +70,7 @@ function LiveClassesContent() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Form state
@@ -86,6 +89,10 @@ function LiveClassesContent() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useDataSyncListener(["sessions", "courses", "teachers"], () => {
+    void fetchData();
+  });
 
   const fetchData = async () => {
     setLoading(true);
@@ -132,23 +139,25 @@ function LiveClassesContent() {
       return;
     }
 
-    // Split scheduled_at into date and time for API
-    const scheduledDateTime = new Date(formData.scheduled_at);
-    if (isNaN(scheduledDateTime.getTime())) {
+    // Split local datetime input cleanly without UTC drift
+    const split = splitLocalDateTimeInput(formData.scheduled_at);
+    if (!split) {
       setError("Invalid date/time selected");
       return;
     }
-    const scheduled_date = scheduledDateTime.toISOString().split('T')[0];
-    const scheduled_time = scheduledDateTime.toTimeString().slice(0, 5);
 
     const submitData = {
-      ...formData,
-      scheduled_date,
-      scheduled_time,
+      title: formData.title,
+      description: formData.description,
+      course_id: formData.course_id,
+      teacher_id: formData.teacher_id,
+      scheduled_date: split.date,
+      scheduled_time: split.time,
+      duration_minutes: formData.duration_minutes,
+      meeting_platform: formData.meeting_platform,
+      max_participants: formData.max_participants,
+      waiting_room_enabled: formData.waiting_room_enabled,
     };
-    delete (submitData as { scheduled_at?: string }).scheduled_at;
-
-    console.log('Submitting session data:', JSON.stringify(submitData, null, 2));
 
     try {
       const response = await authFetch('/api/admin/sessions', {
@@ -158,9 +167,8 @@ function LiveClassesContent() {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        console.error('API error response:', data);
-        throw new Error(data.error || data.details || 'Failed to create session');
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to create session');
       }
 
       setSuccess('Live class scheduled successfully!');
@@ -176,6 +184,7 @@ function LiveClassesContent() {
         max_participants: 100,
         waiting_room_enabled: false
       });
+      emitDataChanged("sessions", "dashboard");
       fetchData();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create session');
@@ -183,8 +192,6 @@ function LiveClassesContent() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this live class?')) return;
-
     try {
       const response = await authFetch(`/api/admin/sessions/${id}`, {
         method: 'DELETE',
@@ -196,20 +203,27 @@ function LiveClassesContent() {
       }
 
       setSuccess('Live class deleted successfully');
+      setConfirmDeleteId(null);
+      emitDataChanged("sessions", "dashboard");
       fetchData();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to delete');
     }
   };
 
-  const filteredSessions = sessions.filter(s =>
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.course_title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.teacher_name.toLowerCase().includes(searchQuery.toLowerCase())
+  const queryLower = searchQuery.toLowerCase();
+  const filteredSessions = sessions.filter((s) =>
+    (s.title || "").toLowerCase().includes(queryLower) ||
+    (s.course_title || "").toLowerCase().includes(queryLower) ||
+    (s.teacher_name || "").toLowerCase().includes(queryLower)
   );
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
+  const formatDate = (dateString: string, timeString?: string) => {
+    const formatted = formatCalendarDate(dateString) || NOT_PROVIDED;
+    if (timeString && timeString.trim()) {
+      return `${formatted} at ${timeString.slice(0, 5)}`;
+    }
+    return formatted;
   };
 
   return (
@@ -315,7 +329,7 @@ function LiveClassesContent() {
                       <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400 ml-13">
                         <span className="flex items-center gap-1">
                           <Calendar className="w-4 h-4" />
-                          {formatDate(session.scheduled_date)}
+                          {formatDate(session.scheduled_date, session.scheduled_time)}
                         </span>
                         <span className="flex items-center gap-1">
                           <Clock className="w-4 h-4" />
@@ -342,12 +356,33 @@ function LiveClassesContent() {
                         Join
                         <ExternalLink className="w-3 h-3" />
                       </a>
-                      <button
-                        onClick={() => handleDelete(session.id)}
-                        className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
+                      {confirmDeleteId === session.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(session.id)}
+                            className="px-2.5 py-1.5 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-1.5 text-xs font-medium border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(session.id)}
+                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          aria-label="Delete live class"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>

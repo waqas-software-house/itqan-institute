@@ -81,6 +81,8 @@ export const translations = {
       profile: "My Profile",
       assignments: "Assignments",
       notifications: "Notifications",
+      liveClasses: "Live Classes",
+      recordedLessons: "Recorded Lessons",
     },
     // Dashboard
     dashboard: {
@@ -1012,6 +1014,8 @@ export const translations = {
       profile: "ملفي الشخصي",
       assignments: "المهام",
       notifications: "الإشعارات",
+      liveClasses: "دروس مباشرة",
+      recordedLessons: "الدروس المسجلة",
     },
     // Dashboard
     dashboard: {
@@ -1941,6 +1945,8 @@ export const translations = {
       profile: "میری پروفائل",
       assignments: "اسائنمنٹس",
       notifications: "نوٹیفیکیشنز",
+      liveClasses: "لائیو کلاسز",
+      recordedLessons: "ریکارڈ شدہ اسباق",
     },
     // Dashboard
     dashboard: {

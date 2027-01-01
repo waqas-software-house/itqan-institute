@@ -1,3 +1,23 @@
+import {
+  APP_TIMEZONE,
+  APP_TIMEZONE_LABEL,
+  formatCalendarDate,
+  formatDateOnlyInTz,
+  formatDateTimeInTz,
+  getTodayDateInTimeZone,
+  shiftDateYmd,
+  splitLocalDateTimeInput,
+} from "@/lib/timezone";
+
+export {
+  APP_TIMEZONE,
+  APP_TIMEZONE_LABEL,
+  formatCalendarDate,
+  getTodayDateInTimeZone,
+  shiftDateYmd,
+  splitLocalDateTimeInput,
+};
+
 export const NOT_PROVIDED = "Not provided";
 
 export interface ClientEducationRecord {
@@ -65,28 +85,22 @@ export function displayValue(
   return text.length > 0 ? text : NOT_PROVIDED;
 }
 
-export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return NOT_PROVIDED;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return NOT_PROVIDED;
-  return parsed.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export function formatDateTime(
+  value: string | null | undefined,
+  options?: { includeTimeZone?: boolean }
+): string {
+  return formatDateTimeInTz(value, APP_TIMEZONE, options) || NOT_PROVIDED;
 }
 
 export function formatDateOnly(value: string | null | undefined): string {
-  if (!value) return NOT_PROVIDED;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return NOT_PROVIDED;
-  return parsed.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return formatDateOnlyInTz(value, APP_TIMEZONE) || NOT_PROVIDED;
+}
+
+export function formatScheduledDate(
+  ymd: string | null | undefined,
+  includeWeekday = false
+): string {
+  return formatCalendarDate(ymd, includeWeekday) || NOT_PROVIDED;
 }
 
 const LANGUAGE_MAP: Record<string, string> = {

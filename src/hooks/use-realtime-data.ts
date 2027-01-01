@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { authFetch } from '@/lib/api-client';
 import type { ClientAdmissionData } from '@/lib/admin-format';
+import { emitDataChanged, useDataSyncListener } from '@/lib/data-sync';
 
 // Generic hook for fetching and subscribing to data
 export function useRealtimeData<T>(
@@ -79,9 +80,26 @@ export function useAdminDashboard() {
     totalTeachers: 0,
     activeCourses: 0,
     pendingAdmissions: 0,
+    legacyAdmissionsPending: 0,
+    pendingRegistrations: 0,
     totalEnrollments: 0,
-    totalRevenue: 0
+    totalRevenue: 0,
+    monthlyRevenue: 0,
+    pendingPayments: 0,
   });
+  const [applicationStats, setApplicationStats] = useState<Record<string, number>>({
+    total: 0,
+    pending: 0,
+    under_review: 0,
+    approved: 0,
+    rejected: 0,
+    deferred: 0,
+  });
+  const [studentStats, setStudentStats] = useState<Record<string, number> | null>(null);
+  const [teacherStats, setTeacherStats] = useState<Record<string, number> | null>(null);
+  const [registrationStats, setRegistrationStats] = useState<Record<string, number> | null>(null);
+  const [paymentStats, setPaymentStats] = useState<Record<string, number> | null>(null);
+  const [recentApplications, setRecentApplications] = useState<Record<string, unknown>[]>([]);
   const [recentAdmissions, setRecentAdmissions] = useState<Record<string, unknown>[]>([]);
   const [recentPayments, setRecentPayments] = useState<Record<string, unknown>[]>([]);
   const [upcomingSessions, setUpcomingSessions] = useState<Record<string, unknown>[]>([]);
@@ -90,14 +108,25 @@ export function useAdminDashboard() {
   const fetchDashboardData = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Use centralized authenticated API client with Supabase JWT
       const res = await authFetch('/api/admin/dashboard', { redirectOnUnauthorized: true });
       const data = await res.json();
-      
+
       if (!res.ok) throw new Error(data.error || 'Failed to fetch dashboard');
-      
+
       setStats(data.stats || {});
+      setApplicationStats(data.applicationStats || {
+        total: 0,
+        pending: 0,
+        under_review: 0,
+        approved: 0,
+        rejected: 0,
+        deferred: 0,
+      });
+      setStudentStats(data.studentStats || null);
+      setTeacherStats(data.teacherStats || null);
+      setRegistrationStats(data.registrationStats || null);
+      setPaymentStats(data.paymentStats || null);
+      setRecentApplications(data.recentApplications || []);
       setRecentAdmissions(data.recentAdmissions || []);
       setRecentPayments(data.recentPayments || []);
       setUpcomingSessions(data.upcomingSessions || []);
@@ -108,37 +137,75 @@ export function useAdminDashboard() {
     }
   }, []);
 
+  useDataSyncListener(
+    [
+      'dashboard',
+      'applications',
+      'admissions',
+      'registrations',
+      'students',
+      'teachers',
+      'courses',
+      'enrollments',
+      'payments',
+      'sessions',
+      'lessons',
+    ],
+    fetchDashboardData
+  );
+
   useEffect(() => {
     fetchDashboardData();
 
-    // Defer real-time subscriptions by 2 seconds to allow initial render
+    let active = true;
+    let channels: ReturnType<typeof supabaseBrowser.channel>[] = [];
+
+    // Defer real-time subscriptions slightly to prioritize initial render; clean up outside setTimeout
     const timeoutId = setTimeout(() => {
-      // Set up real-time subscriptions
-      const channels = [
+      if (!active) return;
+      channels = [
+        { name: 'applications', table: 'applications' },
         { name: 'admissions', table: 'admissions' },
+        { name: 'registrations', table: 'registrations' },
         { name: 'payments', table: 'payments' },
         { name: 'students', table: 'students' },
         { name: 'teachers', table: 'teachers' },
         { name: 'courses', table: 'courses' },
-        { name: 'sessions', table: 'sessions' }
-      ].map(config => {
-        return supabaseBrowser
+        { name: 'enrollments', table: 'enrollments' },
+        { name: 'sessions', table: 'sessions' },
+      ].map((config) =>
+        supabaseBrowser
           .channel(`admin-${config.name}`)
           .on('postgres_changes' as any, { event: '*', schema: 'public', table: config.table }, () => {
             fetchDashboardData();
           })
-          .subscribe();
+          .subscribe()
+      );
+    }, 1500);
+
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      channels.forEach((channel) => {
+        supabaseBrowser.removeChannel(channel);
       });
-
-      return () => {
-        channels.forEach(channel => supabaseBrowser.removeChannel(channel));
-      };
-    }, 2000);
-
-    return () => clearTimeout(timeoutId);
+    };
   }, [fetchDashboardData]);
 
-  return { stats, recentAdmissions, recentPayments, upcomingSessions, loading, refetch: fetchDashboardData };
+  return {
+    stats,
+    applicationStats,
+    studentStats,
+    teacherStats,
+    registrationStats,
+    paymentStats,
+    recentApplications,
+    recentAdmissions,
+    recentPayments,
+    upcomingSessions,
+    loading,
+    refetch: fetchDashboardData,
+  };
 }
 
 // Admin Students Hook
@@ -188,18 +255,28 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
     }
   }, [page, limit, search, status]);
 
+  useDataSyncListener(['students', 'applications', 'enrollments'], fetchStudents);
+
   useEffect(() => {
     fetchStudents();
 
-    const channel = supabaseBrowser
-      .channel('admin-students')
-      .on('postgres_changes' as any, { event: '*', schema: 'public', table: 'users' }, () => {
+    const studentsChannel = supabaseBrowser
+      .channel('admin-students-table')
+      .on('postgres_changes' as any, { event: '*', schema: 'public', table: 'students' }, () => {
+        fetchStudents();
+      })
+      .subscribe();
+
+    const applicationsChannel = supabaseBrowser
+      .channel('admin-students-applications')
+      .on('postgres_changes' as any, { event: '*', schema: 'public', table: 'applications' }, () => {
         fetchStudents();
       })
       .subscribe();
 
     return () => {
-      supabaseBrowser.removeChannel(channel);
+      supabaseBrowser.removeChannel(studentsChannel);
+      supabaseBrowser.removeChannel(applicationsChannel);
     };
   }, [fetchStudents]);
 
@@ -211,6 +288,7 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('students', 'dashboard');
     fetchStudents();
     return data;
   };
@@ -223,6 +301,7 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('students', 'dashboard');
     fetchStudents();
     return data;
   };
@@ -234,6 +313,7 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('students', 'dashboard');
     fetchStudents();
     return data;
   };
@@ -252,14 +332,27 @@ export function useAdminStudents(page = 1, limit = 10, search = '', status = '')
 
 // Teacher Dashboard Hook with deferred real-time
 export function useTeacherDashboard(teacherId: string | null) {
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<{
+    totalStudents: number;
+    totalEnrollments?: number;
+    todaysClasses: number;
+    totalCourses: number;
+    hoursThisWeek: number;
+    classesThisMonth?: number;
+    completedThisMonth?: number;
+  }>({
     totalStudents: 0,
+    totalEnrollments: 0,
     todaysClasses: 0,
     totalCourses: 0,
-    hoursThisWeek: 0
+    hoursThisWeek: 0,
+    classesThisMonth: 0,
+    completedThisMonth: 0,
   });
   const [todaySchedule, setTodaySchedule] = useState<Record<string, unknown>[]>([]);
   const [students, setStudents] = useState<Record<string, unknown>[]>([]);
+  const [attendanceRate, setAttendanceRate] = useState<number | null>(null);
+  const [totalSessions, setTotalSessions] = useState<number>(0);
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
@@ -276,6 +369,8 @@ export function useTeacherDashboard(teacherId: string | null) {
       setStats(data.stats || {});
       setTodaySchedule(data.todaySchedule || []);
       setStudents(data.students || []);
+      setAttendanceRate(typeof data.attendanceRate === 'number' ? data.attendanceRate : null);
+      setTotalSessions(typeof data.totalSessions === 'number' ? data.totalSessions : 0);
     } catch (error) {
       console.error('Teacher dashboard error:', error);
     } finally {
@@ -283,24 +378,29 @@ export function useTeacherDashboard(teacherId: string | null) {
     }
   }, [teacherId]);
 
+  useDataSyncListener(['dashboard', 'sessions', 'enrollments', 'attendance', 'students'], fetchData, Boolean(teacherId));
+
   useEffect(() => {
     fetchData();
 
     if (!teacherId) return;
 
-    // Defer real-time subscriptions
+    let active = true;
+    let channels: ReturnType<typeof supabaseBrowser.channel>[] = [];
+
     const timeoutId = setTimeout(() => {
+      if (!active) return;
       const enrollmentsChannel = supabaseBrowser
-        .channel('teacher-enrollments')
+        .channel(`teacher-enrollments-${teacherId}`)
         .on(
           'postgres_changes' as any,
-          { event: '*', schema: 'public', table: 'enrollments', filter: `teacher_id=eq.${teacherId}` },
+          { event: '*', schema: 'public', table: 'enrollments' },
           () => fetchData()
         )
         .subscribe();
 
       const sessionsChannel = supabaseBrowser
-        .channel('teacher-sessions')
+        .channel(`teacher-sessions-${teacherId}`)
         .on(
           'postgres_changes' as any,
           { event: '*', schema: 'public', table: 'sessions', filter: `teacher_id=eq.${teacherId}` },
@@ -308,16 +408,17 @@ export function useTeacherDashboard(teacherId: string | null) {
         )
         .subscribe();
 
-      return () => {
-        supabaseBrowser.removeChannel(enrollmentsChannel);
-        supabaseBrowser.removeChannel(sessionsChannel);
-      };
-    }, 2000);
+      channels = [enrollmentsChannel, sessionsChannel];
+    }, 1500);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      channels.forEach((channel) => supabaseBrowser.removeChannel(channel));
+    };
   }, [teacherId, fetchData]);
 
-  return { stats, todaySchedule, students, loading, refetch: fetchData };
+  return { stats, todaySchedule, students, attendanceRate, totalSessions, loading, refetch: fetchData };
 }
 
 // Teacher Students Hook
@@ -386,7 +487,7 @@ export function useStudentDashboard(studentId: string | null) {
   const [enrollments, setEnrollments] = useState<Record<string, unknown>[]>([]);
   const [upcomingSessions, setUpcomingSessions] = useState<Record<string, unknown>[]>([]);
   const [certificates, setCertificates] = useState<Record<string, unknown>[]>([]);
-  const [attendanceRate, setAttendanceRate] = useState(0);
+  const [attendanceRate, setAttendanceRate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
@@ -401,7 +502,7 @@ export function useStudentDashboard(studentId: string | null) {
       setEnrollments(data.enrollments || []);
       setUpcomingSessions(data.upcomingSessions || []);
       setCertificates(data.certificates || []);
-      setAttendanceRate(data.attendanceRate || 0);
+      setAttendanceRate(typeof data.attendanceRate === 'number' ? data.attendanceRate : null);
     } catch (error) {
       console.error('Student dashboard error:', error);
     } finally {
@@ -409,15 +510,20 @@ export function useStudentDashboard(studentId: string | null) {
     }
   }, [studentId]);
 
+  useDataSyncListener(['dashboard', 'enrollments', 'sessions', 'attendance', 'profile'], fetchData, Boolean(studentId));
+
   useEffect(() => {
     fetchData();
 
     if (!studentId) return;
 
-    // Defer real-time subscriptions
+    let active = true;
+    let channels: ReturnType<typeof supabaseBrowser.channel>[] = [];
+
     const timeoutId = setTimeout(() => {
+      if (!active) return;
       const enrollmentsChannel = supabaseBrowser
-        .channel('student-enrollments')
+        .channel(`student-enrollments-${studentId}`)
         .on(
           'postgres_changes' as any,
           { event: '*', schema: 'public', table: 'enrollments', filter: `student_id=eq.${studentId}` },
@@ -426,7 +532,7 @@ export function useStudentDashboard(studentId: string | null) {
         .subscribe();
 
       const sessionsChannel = supabaseBrowser
-        .channel('student-sessions')
+        .channel(`student-sessions-${studentId}`)
         .on(
           'postgres_changes' as any,
           { event: '*', schema: 'public', table: 'sessions', filter: `student_id=eq.${studentId}` },
@@ -435,7 +541,7 @@ export function useStudentDashboard(studentId: string | null) {
         .subscribe();
 
       const certificatesChannel = supabaseBrowser
-        .channel('student-certificates')
+        .channel(`student-certificates-${studentId}`)
         .on(
           'postgres_changes' as any,
           { event: '*', schema: 'public', table: 'certificates', filter: `student_id=eq.${studentId}` },
@@ -443,14 +549,14 @@ export function useStudentDashboard(studentId: string | null) {
         )
         .subscribe();
 
-      return () => {
-        supabaseBrowser.removeChannel(enrollmentsChannel);
-        supabaseBrowser.removeChannel(sessionsChannel);
-        supabaseBrowser.removeChannel(certificatesChannel);
-      };
-    }, 2000);
+      channels = [enrollmentsChannel, sessionsChannel, certificatesChannel];
+    }, 1500);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      channels.forEach((channel) => supabaseBrowser.removeChannel(channel));
+    };
   }, [studentId, fetchData]);
 
   return { enrollments, upcomingSessions, certificates, attendanceRate, loading, refetch: fetchData };
@@ -603,6 +709,8 @@ export function useAdminRegistrations(
 ) {
   const [data, setData] = useState<Registration[]>([]);
   const [total, setTotal] = useState(0);
+  const [globalTotal, setGlobalTotal] = useState(0);
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [page, setPage] = useState(initialPage);
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState('');
@@ -633,7 +741,10 @@ export function useAdminRegistrations(
       if (!res.ok) throw new Error(json.error || 'Failed to fetch registrations');
 
       setData((json.registrations || []) as Registration[]);
-      setTotal(Number(json.total ?? json.pagination?.total ?? json.registrations?.length ?? 0));
+      const nextTotal = Number(json.filteredTotal ?? json.total ?? json.pagination?.total ?? json.registrations?.length ?? 0);
+      setTotal(nextTotal);
+      setGlobalTotal(Number(json.globalTotal ?? json.stats?.total ?? nextTotal));
+      setStats(json.stats || null);
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unknown error');
@@ -642,10 +753,11 @@ export function useAdminRegistrations(
     }
   }, [page, limit, search, status, userType, admissionStatus, sortBy, sortDir]);
 
+  useDataSyncListener(['registrations', 'applications', 'students', 'teachers'], fetchRegistrations);
+
   useEffect(() => {
     fetchRegistrations();
 
-    // Subscribe to real-time changes
     const channel = supabaseBrowser
       .channel('admin-registrations')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registrations' }, () => {
@@ -653,8 +765,16 @@ export function useAdminRegistrations(
       })
       .subscribe();
 
+    const appsChannel = supabaseBrowser
+      .channel('admin-registrations-applications')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, () => {
+        fetchRegistrations();
+      })
+      .subscribe();
+
     return () => {
       supabaseBrowser.removeChannel(channel);
+      supabaseBrowser.removeChannel(appsChannel);
     };
   }, [fetchRegistrations]);
 
@@ -666,6 +786,7 @@ export function useAdminRegistrations(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('registrations', 'dashboard');
     fetchRegistrations();
     return data;
   };
@@ -678,6 +799,7 @@ export function useAdminRegistrations(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('registrations', 'dashboard');
     fetchRegistrations();
     return data;
   };
@@ -689,6 +811,7 @@ export function useAdminRegistrations(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('registrations', 'dashboard');
     fetchRegistrations();
     return data;
   };
@@ -701,6 +824,7 @@ export function useAdminRegistrations(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('registrations', 'students', 'teachers', 'applications', 'admissions', 'enrollments', 'dashboard');
     fetchRegistrations();
     return data;
   };
@@ -713,6 +837,7 @@ export function useAdminRegistrations(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
+    emitDataChanged('registrations', 'students', 'teachers', 'applications', 'admissions', 'dashboard');
     fetchRegistrations();
     return data;
   };
@@ -722,6 +847,8 @@ export function useAdminRegistrations(
   return {
     data,
     total,
+    globalTotal,
+    stats,
     page,
     limit,
     search,

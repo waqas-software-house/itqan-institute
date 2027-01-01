@@ -876,3 +876,293 @@ export async function findApplicationMatchesByNumber(
   }
   return result;
 }
+
+export interface ApplicationGlobalStats {
+  total: number;
+  pending: number;
+  under_review: number;
+  approved: number;
+  rejected: number;
+  deferred: number;
+  student: number;
+  teacher: number;
+  schemaReady: boolean;
+}
+
+/**
+ * Returns authoritative global counts across `public.applications`, independent
+ * of pagination or active UI filters. Gracefully returns zeros with
+ * `schemaReady: false` if the migration has not yet been applied.
+ */
+export async function getGlobalApplicationStats(): Promise<ApplicationGlobalStats> {
+  const empty: ApplicationGlobalStats = {
+    total: 0,
+    pending: 0,
+    under_review: 0,
+    approved: 0,
+    rejected: 0,
+    deferred: 0,
+    student: 0,
+    teacher: 0,
+    schemaReady: false,
+  };
+
+  try {
+    const countQuery = async (col?: string, val?: string) => {
+      let q = supabaseAdmin
+        .from("applications")
+        .select("id", { count: "exact", head: true });
+      if (col && val) q = q.eq(col, val);
+      const { count, error } = await q;
+      if (error) {
+        if (isMissingSchemaError(error)) return { count: 0, missing: true };
+        throw error;
+      }
+      return { count: count || 0, missing: false };
+    };
+
+    const totalRes = await countQuery();
+    if (totalRes.missing) return empty;
+
+    const [
+      pendingRes,
+      underReviewRes,
+      approvedRes,
+      rejectedRes,
+      deferredRes,
+      studentRes,
+      teacherRes,
+    ] = await Promise.all([
+      countQuery("status", "pending"),
+      countQuery("status", "under_review"),
+      countQuery("status", "approved"),
+      countQuery("status", "rejected"),
+      countQuery("status", "deferred"),
+      countQuery("applicant_type", "student"),
+      countQuery("applicant_type", "teacher"),
+    ]);
+
+    return {
+      total: totalRes.count,
+      pending: pendingRes.count,
+      under_review: underReviewRes.count,
+      approved: approvedRes.count,
+      rejected: rejectedRes.count,
+      deferred: deferredRes.count,
+      student: studentRes.count,
+      teacher: teacherRes.count,
+      schemaReady: true,
+    };
+  } catch (err) {
+    console.warn("[admin-records] getGlobalApplicationStats warning:", err);
+    return empty;
+  }
+}
+
+export interface EntityGlobalStats {
+  total: number;
+  active: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  inactive: number;
+  suspended: number;
+  under_review?: number;
+  deferred?: number;
+  students?: number;
+  teachers?: number;
+}
+
+/**
+ * Returns authoritative global counts by status for `students`, `teachers`,
+ * `admissions`, or `registrations`, independent of pagination/filters.
+ */
+export async function getGlobalEntityStats(
+  table: "students" | "teachers" | "registrations" | "admissions"
+): Promise<EntityGlobalStats> {
+  const empty: EntityGlobalStats = {
+    total: 0,
+    active: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    inactive: 0,
+    suspended: 0,
+  };
+
+  try {
+    const countBy = async (col?: string, val?: string) => {
+      let q = supabaseAdmin.from(table).select("id", { count: "exact", head: true });
+      if (col && val) q = q.eq(col, val);
+      const { count, error } = await q;
+      if (error) {
+        if (isMissingSchemaError(error)) return { count: 0, missing: true };
+        return { count: 0, missing: false };
+      }
+      return { count: count || 0, missing: false };
+    };
+
+    const totalRes = await countBy();
+    if (totalRes.missing) return empty;
+
+    const [activeRes, pendingRes, approvedRes, rejectedRes, inactiveRes, suspendedRes] =
+      await Promise.all([
+        countBy("status", "active"),
+        countBy("status", "pending"),
+        countBy("status", "approved"),
+        countBy("status", "rejected"),
+        countBy("status", "inactive"),
+        countBy("status", "suspended"),
+      ]);
+
+    const result: EntityGlobalStats = {
+      total: totalRes.count,
+      active: activeRes.count,
+      pending: pendingRes.count,
+      approved: approvedRes.count,
+      rejected: rejectedRes.count,
+      inactive: inactiveRes.count,
+      suspended: suspendedRes.count,
+    };
+
+    if (table === "registrations") {
+      const [studentsRes, teachersRes, underReviewRes, deferredRes] = await Promise.all([
+        countBy("user_type", "student"),
+        countBy("user_type", "teacher"),
+        countBy("status", "under_review"),
+        countBy("status", "deferred"),
+      ]);
+      result.students = studentsRes.count;
+      result.teachers = teachersRes.count;
+      result.under_review = underReviewRes.count;
+      result.deferred = deferredRes.count;
+    }
+
+    if (table === "admissions") {
+      const [underReviewRes, deferredRes] = await Promise.all([
+        countBy("status", "under_review"),
+        countBy("status", "deferred"),
+      ]);
+      result.under_review = underReviewRes.count;
+      result.deferred = deferredRes.count;
+    }
+
+    return result;
+  } catch (err) {
+    console.warn(`[admin-records] getGlobalEntityStats(${table}) warning:`, err);
+    return empty;
+  }
+}
+
+export interface PaymentSummaryStats {
+  totalCount: number;
+  paidCount: number;
+  pendingCount: number;
+  failedCount: number;
+  refundedCount: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+  pendingAmount: number;
+}
+
+/**
+ * Computes authoritative global payment totals and monthly revenue using exact
+ * UTC boundaries for the current month in `monthBounds`.
+ */
+export async function getPaymentSummaryStats(monthBounds: {
+  startIso: string;
+  endIso: string;
+}): Promise<PaymentSummaryStats> {
+  const empty: PaymentSummaryStats = {
+    totalCount: 0,
+    paidCount: 0,
+    pendingCount: 0,
+    failedCount: 0,
+    refundedCount: 0,
+    totalRevenue: 0,
+    monthlyRevenue: 0,
+    pendingAmount: 0,
+  };
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("payments")
+      .select("amount, status, paid_at, created_at");
+
+    if (error) {
+      if (!isMissingSchemaError(error)) {
+        console.warn("[admin-records] getPaymentSummaryStats warning:", error.code || error.message);
+      }
+      return empty;
+    }
+
+    const startMs = Date.parse(monthBounds.startIso);
+    const endMs = Date.parse(monthBounds.endIso);
+
+    const summary = { ...empty };
+    for (const row of data || []) {
+      const amount = Number(row.amount);
+      const safeAmount = Number.isFinite(amount) ? amount : 0;
+      const status = String(row.status || "").toLowerCase();
+      summary.totalCount += 1;
+
+      if (status === "paid" || status === "completed") {
+        summary.paidCount += 1;
+        summary.totalRevenue += safeAmount;
+        const paidTs = Date.parse(String(row.paid_at || row.created_at || ""));
+        if (!Number.isNaN(paidTs) && paidTs >= startMs && paidTs < endMs) {
+          summary.monthlyRevenue += safeAmount;
+        }
+      } else if (status === "pending") {
+        summary.pendingCount += 1;
+        summary.pendingAmount += safeAmount;
+      } else if (status === "failed") {
+        summary.failedCount += 1;
+      } else if (status === "refunded") {
+        summary.refundedCount += 1;
+      }
+    }
+
+    summary.totalRevenue = Math.round(summary.totalRevenue * 100) / 100;
+    summary.monthlyRevenue = Math.round(summary.monthlyRevenue * 100) / 100;
+    summary.pendingAmount = Math.round(summary.pendingAmount * 100) / 100;
+    return summary;
+  } catch (err) {
+    console.warn("[admin-records] getPaymentSummaryStats unexpected:", err);
+    return empty;
+  }
+}
+
+/**
+ * Pure helper to compute application/entity summary counts from a row list
+ * (useful for unit tests and pre-aggregated reporting).
+ */
+export function computeApplicationStatsFromRows(
+  rows: Array<{ status?: string | null; applicant_type?: string | null }>
+): Omit<ApplicationGlobalStats, "schemaReady"> {
+  const stats = {
+    total: 0,
+    pending: 0,
+    under_review: 0,
+    approved: 0,
+    rejected: 0,
+    deferred: 0,
+    student: 0,
+    teacher: 0,
+  };
+  for (const row of rows) {
+    stats.total += 1;
+    const status = String(row.status || "").toLowerCase();
+    if (status === "pending") stats.pending += 1;
+    else if (status === "under_review") stats.under_review += 1;
+    else if (status === "approved") stats.approved += 1;
+    else if (status === "rejected") stats.rejected += 1;
+    else if (status === "deferred") stats.deferred += 1;
+
+    const type = String(row.applicant_type || "").toLowerCase();
+    if (type === "student") stats.student += 1;
+    else if (type === "teacher") stats.teacher += 1;
+  }
+  return stats;
+}
+

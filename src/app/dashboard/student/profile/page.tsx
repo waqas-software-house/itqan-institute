@@ -22,7 +22,10 @@ import {
   RefreshCw
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { getCurrentUser, getStudentProfile } from "@/lib/supabase-browser";
+import { supabaseBrowser } from "@/lib/supabase-browser";
+import { authFetch } from "@/lib/api-client";
+import { APP_TIMEZONE, formatDateOnly, NOT_PROVIDED } from "@/lib/admin-format";
+import { emitDataChanged } from "@/lib/data-sync";
 
 interface StudentProfile {
   id: string;
@@ -55,6 +58,10 @@ function StudentProfileContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
 
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const [profileForm, setProfileForm] = useState({
     fullName: "",
     email: "",
@@ -63,69 +70,36 @@ function StudentProfileContent() {
     city: "",
     dateOfBirth: "",
     language: "en",
-    timezone: "UTC-5"
+    timezone: APP_TIMEZONE
   });
 
   const loadProfile = useCallback(async () => {
     try {
-      const user = await getCurrentUser();
-      console.log('[ProfilePage] Current user:', user);
-      
-      if (user?.id) {
-        try {
-          const profileData = await getStudentProfile(user.id);
-          console.log('[ProfilePage] Profile data:', profileData);
-          if (profileData) {
-            setProfile(profileData);
-            setProfileForm({
-              fullName: profileData.full_name || user.full_name || "",
-              email: profileData.email || user.email || "",
-              phone: profileData.phone || "",
-              country: profileData.country || "",
-              city: profileData.city || "",
-              dateOfBirth: profileData.date_of_birth || "",
-              language: profileData.language || "en",
-              timezone: profileData.timezone || "UTC-5"
-            });
-          } else {
-            // Use user data as fallback
-            setProfileForm({
-              fullName: user.full_name || "",
-              email: user.email || "",
-              phone: "",
-              country: "",
-              city: "",
-              dateOfBirth: "",
-              language: "en",
-              timezone: "UTC-5"
-            });
-          }
-        } catch (error) {
-          console.error('[ProfilePage] Error loading profile:', error);
-          // Use user data as fallback on error
-          setProfileForm({
-            fullName: user.full_name || "",
-            email: user.email || "",
-            phone: "",
-            country: "",
-            city: "",
-            dateOfBirth: "",
-            language: "en",
-            timezone: "UTC-5"
-          });
-        }
-      } else {
-        console.log('[ProfilePage] No user ID found');
+      const res = await authFetch("/api/student/profile", { redirectOnUnauthorized: true });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.profile) {
+        const p = json.profile as StudentProfile;
+        setProfile(p);
+        setProfileForm({
+          fullName: p.full_name || "",
+          email: p.email || "",
+          phone: p.phone || "",
+          country: p.country || "",
+          city: p.city || "",
+          dateOfBirth: p.date_of_birth || "",
+          language: p.language || "en",
+          timezone: p.timezone || APP_TIMEZONE,
+        });
       }
-    } catch (e) {
-      console.error('[ProfilePage] Error in loadProfile:', e);
+    } catch {
+      setStatusMessage({ type: "error", text: "Unable to load profile information." });
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadProfile();
+    void loadProfile();
   }, [loadProfile]);
 
   const [notificationSettings, setNotificationSettings] = useState({
@@ -142,21 +116,73 @@ function StudentProfileContent() {
     confirmPassword: ""
   });
 
-  const handleSaveProfile = () => {
-    alert("Profile saved successfully!");
+  const handleSaveProfile = async () => {
+    setStatusMessage(null);
+    setSavingProfile(true);
+    try {
+      const res = await authFetch("/api/student/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          full_name: profileForm.fullName,
+          phone: profileForm.phone,
+          country: profileForm.country,
+          city: profileForm.city,
+          language: profileForm.language,
+        }),
+        redirectOnUnauthorized: true,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatusMessage({ type: "error", text: json.error || "Failed to save profile." });
+        return;
+      }
+      setProfile((prev) => ({ ...(prev || json.profile), ...json.profile }));
+      emitDataChanged("profile", "dashboard");
+      setStatusMessage({ type: "success", text: "Profile updated successfully." });
+    } catch {
+      setStatusMessage({ type: "error", text: "Network error while saving profile." });
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handleSaveNotifications = () => {
-    alert("Notification settings saved!");
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("itqan_student_notifications", JSON.stringify(notificationSettings));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setStatusMessage({ type: "success", text: "Notification preferences saved on this device." });
   };
 
-  const handleChangePassword = () => {
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert("Passwords do not match!");
+  const handleChangePassword = async () => {
+    setStatusMessage(null);
+    if (!passwordForm.newPassword || passwordForm.newPassword.length < 8) {
+      setStatusMessage({ type: "error", text: "New password must be at least 8 characters." });
       return;
     }
-    alert("Password changed successfully!");
-    setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setStatusMessage({ type: "error", text: "New password and confirmation do not match." });
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const { error } = await supabaseBrowser.auth.updateUser({
+        password: passwordForm.newPassword,
+      });
+      if (error) {
+        setStatusMessage({ type: "error", text: error.message || "Failed to update password." });
+        return;
+      }
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setStatusMessage({ type: "success", text: "Password updated successfully." });
+    } catch {
+      setStatusMessage({ type: "error", text: "Network error while updating password." });
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   const tabs = [
@@ -199,34 +225,47 @@ function StudentProfileContent() {
             </p>
           </div>
 
+          {statusMessage && (
+            <div
+              role="status"
+              className={`mb-6 px-4 py-3 rounded-xl border text-sm font-medium ${
+                statusMessage.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/30 dark:border-emerald-800 dark:text-emerald-200"
+                  : "bg-red-50 border-red-200 text-red-800 dark:bg-red-900/30 dark:border-red-800 dark:text-red-200"
+              }`}
+            >
+              {statusMessage.text}
+            </div>
+          )}
+
           {/* Profile Summary Card */}
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
             <div className="flex flex-col md:flex-row items-center gap-6">
               <div className="relative">
                 <div className="w-24 h-24 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                   <span className="text-4xl text-emerald-600 dark:text-emerald-400 font-bold">
-                  {(profileForm.fullName || 'S').charAt(0)}
-                </span>
+                    {(profileForm.fullName || 'S').charAt(0)}
+                  </span>
                 </div>
-                <button className="absolute bottom-0 right-0 w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-white hover:bg-emerald-700 transition-colors">
+                <button type="button" className="absolute bottom-0 right-0 w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-white hover:bg-emerald-700 transition-colors">
                   <Camera className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex-1 text-center md:text-left">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{profileForm.fullName || 'Student'}</h2>
-                <p className="text-gray-500 dark:text-gray-400">{profileForm.email || 'No email'}</p>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{profileForm.fullName || NOT_PROVIDED}</h2>
+                <p className="text-gray-500 dark:text-gray-400">{profileForm.email || NOT_PROVIDED}</p>
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 mt-3">
                   <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
                     <MapPin className="w-4 h-4" />
-                    {profileForm.city || 'Unknown'}, {profileForm.country || 'Unknown'}
+                    {[profileForm.city, profileForm.country].filter(Boolean).join(", ") || NOT_PROVIDED}
                   </div>
                   <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
                     <BookOpen className="w-4 h-4" />
-                    {profile?.courses_count || 0} Courses Enrolled
+                    {profile?.courses_count ?? 0} Courses Enrolled
                   </div>
                   <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
                     <Calendar className="w-4 h-4" />
-                    Joined {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Recently'}
+                    Joined {formatDateOnly(profile?.created_at)}
                   </div>
                 </div>
               </div>
@@ -393,23 +432,26 @@ function StudentProfileContent() {
                           onChange={(e) => setProfileForm({ ...profileForm, timezone: e.target.value })}
                           className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                         >
-                          <option value="UTC-12">UTC-12</option>
-                          <option value="UTC-8">UTC-8 (PST)</option>
-                          <option value="UTC-5">UTC-5 (EST)</option>
-                          <option value="UTC+0">UTC+0 (GMT)</option>
-                          <option value="UTC+5">UTC+5 (PKT)</option>
-                          <option value="UTC+5:30">UTC+5:30 (IST)</option>
+                          <option value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</option>
+                          <option value="UTC">UTC (GMT+0)</option>
+                          <option value="America/New_York">America/New_York (EST/EDT)</option>
+                          <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                          <option value="Asia/Riyadh">Asia/Riyadh (AST, UTC+3)</option>
+                          <option value="Asia/Dubai">Asia/Dubai (GST, UTC+4)</option>
+                          <option value="Asia/Kolkata">Asia/Kolkata (IST, UTC+5:30)</option>
                         </select>
                       </div>
                     </div>
 
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                       <button
-                        onClick={handleSaveProfile}
-                        className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors flex items-center gap-2"
+                        type="button"
+                        disabled={savingProfile}
+                        onClick={() => void handleSaveProfile()}
+                        className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors flex items-center gap-2 disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
-                        Save Changes
+                        {savingProfile ? "Saving..." : "Save Changes"}
                       </button>
                     </div>
                   </div>
@@ -543,10 +585,12 @@ function StudentProfileContent() {
                           />
                         </div>
                         <button
-                          onClick={handleChangePassword}
-                          className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+                          type="button"
+                          disabled={savingPassword}
+                          onClick={() => void handleChangePassword()}
+                          className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
                         >
-                          Update Password
+                          {savingPassword ? "Updating..." : "Update Password"}
                         </button>
                       </div>
                     </div>
@@ -575,11 +619,11 @@ function StudentProfileContent() {
                           <div className="flex items-center gap-3">
                             <div className="w-2 h-2 rounded-full bg-green-500"></div>
                             <div>
-                              <p className="text-sm font-medium text-gray-900 dark:text-white">Current Session</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">Chrome on Windows • New York, US</p>
+                              <p className="text-sm font-medium text-gray-900 dark:text-white">Current Browser Session</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">Authenticated via Supabase</p>
                             </div>
                           </div>
-                          <span className="text-xs text-green-600 font-medium">Active Now</span>
+                          <span className="text-xs text-green-600 font-medium">Active</span>
                         </div>
                       </div>
                       <button className="mt-4 text-sm text-red-600 hover:underline">

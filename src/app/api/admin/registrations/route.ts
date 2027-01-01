@@ -4,6 +4,7 @@ import { isValidUuid, requireAdmin, sanitizeFilterTerm } from '@/lib/admission/a
 import {
   enrichLegacyRecords,
   findApplicationMatchesByNumber,
+  getGlobalEntityStats,
   type EnrichedAdmissionData,
 } from '@/lib/admission/admin-records';
 
@@ -101,7 +102,10 @@ export async function GET(request: Request) {
     };
 
     if (needsInMemoryAdmissionOps) {
-      const { data, error } = await buildQuery().range(0, 999);
+      const [{ data, error }, stats] = await Promise.all([
+        buildQuery().range(0, 999),
+        getGlobalEntityStats('registrations'),
+      ]);
       if (error) throw error;
 
       let enriched = await enrichLegacyRecords(
@@ -161,6 +165,9 @@ export async function GET(request: Request) {
         {
           registrations: paged,
           total,
+          filteredTotal: total,
+          globalTotal: stats.total,
+          stats,
           page,
           limit,
           totalPages,
@@ -170,7 +177,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const { data, error, count } = await buildQuery().range((page - 1) * limit, page * limit - 1);
+    const [{ data, error, count }, stats] = await Promise.all([
+      buildQuery().range((page - 1) * limit, page * limit - 1),
+      getGlobalEntityStats('registrations'),
+    ]);
     if (error) throw error;
 
     const enriched = await enrichLegacyRecords(
@@ -184,6 +194,9 @@ export async function GET(request: Request) {
       {
         registrations: enriched,
         total,
+        filteredTotal: total,
+        globalTotal: stats.total,
+        stats,
         page,
         limit,
         totalPages,
@@ -211,9 +224,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
     }
 
+    const raw = body as Record<string, unknown>;
+    const allowedCreateKeys = new Set([
+      'user_type',
+      'full_name',
+      'email',
+      'phone',
+      'country',
+      'age',
+      'language',
+      'guardian_name',
+      'guardian_phone',
+      'preferred_timing',
+      'course_id',
+      'specialization',
+      'qualifications',
+      'experience_years',
+      'bio',
+      'admin_notes',
+      'status',
+    ]);
+    const payload: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (allowedCreateKeys.has(k)) payload[k] = v;
+    }
+
+    if (!payload.full_name || !payload.email) {
+      return NextResponse.json(
+        { error: 'Full name and email are required.' },
+        { status: 400 }
+      );
+    }
+
     const { data, error } = await supabaseAdmin
       .from('registrations')
-      .insert(body)
+      .insert(payload)
       .select()
       .single();
 

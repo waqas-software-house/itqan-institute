@@ -55,7 +55,8 @@ DECLARE
   next_val BIGINT;
 BEGIN
   next_val := nextval('public.application_number_seq');
-  RETURN 'ITQ-' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY') || '-' || LPAD(next_val::TEXT, 6, '0');
+  -- Use Asia/Karachi (PKT) for future application-number year rollover; existing numbers are never modified.
+  RETURN 'ITQ-' || TO_CHAR(NOW() AT TIME ZONE 'Asia/Karachi', 'YYYY') || '-' || LPAD(next_val::TEXT, 6, '0');
 END;
 $$;
 

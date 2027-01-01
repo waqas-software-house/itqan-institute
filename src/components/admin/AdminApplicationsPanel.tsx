@@ -30,6 +30,7 @@ import {
   formatDateTime,
   type ClientEducationRecord,
 } from "@/lib/admin-format";
+import { emitDataChanged, useDataSyncListener } from "@/lib/data-sync";
 
 type ApplicationStatus =
   | "pending"
@@ -225,6 +226,15 @@ export function AdminApplicationsPanel({
 
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [total, setTotal] = useState(0);
+  const [globalTotal, setGlobalTotal] = useState(0);
+  const [globalStats, setGlobalStats] = useState({
+    total: 0,
+    pending: 0,
+    under_review: 0,
+    approved: 0,
+    rejected: 0,
+    deferred: 0,
+  });
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const limit = 20;
@@ -310,7 +320,19 @@ export function AdminApplicationsPanel({
       }
 
       setApplications(Array.isArray(data.applications) ? data.applications : []);
-      setTotal(Number(data.total || 0));
+      const filteredCount = Number(data.filteredTotal ?? data.total ?? 0);
+      setTotal(filteredCount);
+      setGlobalTotal(Number(data.globalTotal ?? data.stats?.total ?? filteredCount));
+      if (data.stats) {
+        setGlobalStats({
+          total: Number(data.stats.total ?? filteredCount),
+          pending: Number(data.stats.pending ?? 0),
+          under_review: Number(data.stats.under_review ?? 0),
+          approved: Number(data.stats.approved ?? 0),
+          rejected: Number(data.stats.rejected ?? 0),
+          deferred: Number(data.stats.deferred ?? 0),
+        });
+      }
       setTotalPages(Math.max(1, Number(data.totalPages || 1)));
     } catch {
       setErrorMsg("Unable to reach the server. Please try again.");
@@ -323,6 +345,8 @@ export function AdminApplicationsPanel({
   useEffect(() => {
     void fetchApplications();
   }, [fetchApplications]);
+
+  useDataSyncListener(["applications", "admissions", "registrations"], fetchApplications);
 
   const openDetailModal = async (app: ApplicationRecord) => {
     setSelected(app);
@@ -412,10 +436,21 @@ export function AdminApplicationsPanel({
           : prev
       );
 
+      emitDataChanged(
+        "applications",
+        "admissions",
+        "registrations",
+        "students",
+        "teachers",
+        "enrollments",
+        "dashboard"
+      );
+
       showToast(
         "success",
         `Application marked as ${STATUS_META[newStatus].label}.`
       );
+      void fetchApplications();
     } catch {
       showToast("error", "Network error while updating application status.");
     } finally {
@@ -423,12 +458,8 @@ export function AdminApplicationsPanel({
     }
   };
 
-  const pageStats = {
-    pending: applications.filter((a) => a.status === "pending").length,
-    underReview: applications.filter((a) => a.status === "under_review").length,
-    approved: applications.filter((a) => a.status === "approved").length,
-    rejected: applications.filter((a) => a.status === "rejected").length,
-  };
+  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
+  const rangeEnd = Math.min(total, (page - 1) * limit + applications.length);
 
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className="space-y-6">
@@ -473,14 +504,15 @@ export function AdminApplicationsPanel({
         </div>
       )}
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* Summary Stats (Global DB counts independent of pagination) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
-          { label: "Total Matching", value: total, color: "text-[var(--primary)]" },
-          { label: "Pending (Page)", value: pageStats.pending, color: "text-amber-600" },
-          { label: "Under Review (Page)", value: pageStats.underReview, color: "text-sky-600" },
-          { label: "Approved (Page)", value: pageStats.approved, color: "text-emerald-600" },
-          { label: "Rejected (Page)", value: pageStats.rejected, color: "text-red-600" },
+          { label: "Total Applications", value: globalStats.total, color: "text-[var(--primary)]" },
+          { label: "Pending", value: globalStats.pending, color: "text-amber-600" },
+          { label: "Under Review", value: globalStats.under_review, color: "text-sky-600" },
+          { label: "Approved", value: globalStats.approved, color: "text-emerald-600" },
+          { label: "Rejected", value: globalStats.rejected, color: "text-red-600" },
+          { label: "Deferred", value: globalStats.deferred, color: "text-indigo-600" },
         ].map((card) => (
           <div
             key={card.label}
@@ -705,11 +737,11 @@ export function AdminApplicationsPanel({
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[var(--border)]">
-                <p className="text-xs text-[var(--text-muted)]">
-                  Page {page} of {totalPages} ({total} total)
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[var(--border)]">
+              <p className="text-xs text-[var(--text-muted)]">
+                Showing {rangeStart}–{rangeEnd} of {total} matching ({globalTotal} total)
+              </p>
+              {totalPages > 1 && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -738,8 +770,8 @@ export function AdminApplicationsPanel({
                     )}
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </>
         )}
       </div>

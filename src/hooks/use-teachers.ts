@@ -6,6 +6,7 @@ import { authFetch } from '@/lib/api-client';
 import { useAdminMutation } from './use-admin-data';
 import { useToastHelpers } from './use-toast';
 import type { ClientAdmissionData } from '@/lib/admin-format';
+import { emitDataChanged, useDataSyncListener } from '@/lib/data-sync';
 
 export interface Teacher {
   id: string;
@@ -46,6 +47,8 @@ export function useTeachers(
   const [search, setSearch] = useState('');
   const [data, setData] = useState<Teacher[]>([]);
   const [total, setTotal] = useState(0);
+  const [globalTotal, setGlobalTotal] = useState(0);
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { error: showError } = useToastHelpers();
@@ -75,7 +78,10 @@ export function useTeachers(
       }
 
       setData((json.teachers || []) as Teacher[]);
-      setTotal(Number(json.total || 0));
+      const nextTotal = Number(json.filteredTotal ?? json.total ?? 0);
+      setTotal(nextTotal);
+      setGlobalTotal(Number(json.globalTotal ?? json.stats?.total ?? nextTotal));
+      setStats(json.stats || null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch teachers';
       setError(message);
@@ -89,8 +95,10 @@ export function useTeachers(
     void fetchTeachers();
   }, [fetchTeachers]);
 
+  useDataSyncListener(['teachers', 'applications'], fetchTeachers);
+
   useEffect(() => {
-    const channel = supabaseBrowser
+    const teachersChannel = supabaseBrowser
       .channel('admin-teachers-paginated')
       .on(
         'postgres_changes' as any,
@@ -101,8 +109,20 @@ export function useTeachers(
       )
       .subscribe();
 
+    const appsChannel = supabaseBrowser
+      .channel('admin-teachers-apps-paginated')
+      .on(
+        'postgres_changes' as any,
+        { event: '*', schema: 'public', table: 'applications' },
+        () => {
+          void fetchTeachers();
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabaseBrowser.removeChannel(channel);
+      supabaseBrowser.removeChannel(teachersChannel);
+      supabaseBrowser.removeChannel(appsChannel);
     };
   }, [fetchTeachers]);
 
@@ -111,6 +131,8 @@ export function useTeachers(
   return {
     data,
     total,
+    globalTotal,
+    stats,
     page,
     limit,
     search,
@@ -141,6 +163,7 @@ export function useTeacherMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to create teacher');
         }
+        emitDataChanged('teachers', 'dashboard');
         return json;
       },
       { successMessage: 'Teacher created successfully' }
@@ -159,6 +182,7 @@ export function useTeacherMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to update teacher');
         }
+        emitDataChanged('teachers', 'dashboard');
         return json;
       },
       { successMessage: 'Teacher updated successfully' }
@@ -176,6 +200,7 @@ export function useTeacherMutations() {
         if (!res.ok) {
           throw new Error(json.error || 'Failed to delete teacher');
         }
+        emitDataChanged('teachers', 'dashboard');
       },
       { successMessage: 'Teacher deleted successfully' }
     );

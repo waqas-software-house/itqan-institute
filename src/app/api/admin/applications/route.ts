@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admission/auth-server";
 import { sanitizeSearchTerm } from "@/lib/admission/validation";
 import {
   enrichApplications,
+  getGlobalApplicationStats,
   type ApplicationRow,
 } from "@/lib/admission/admin-records";
 
@@ -99,7 +100,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const { data, error, count } = await query;
+    const [{ data, error, count }, globalStats] = await Promise.all([
+      query,
+      getGlobalApplicationStats(),
+    ]);
 
     if (error) {
       console.error("[admin/applications GET]", error.message);
@@ -112,15 +116,19 @@ export async function GET(request: Request) {
     const enriched = await enrichApplications((data || []) as ApplicationRow[], {
       includeEducation: true,
     });
+    const filteredTotal = count || 0;
 
     return NextResponse.json(
       {
         success: true,
         applications: enriched,
-        total: count || 0,
+        total: filteredTotal,
+        filteredTotal,
+        globalTotal: globalStats.total,
+        stats: globalStats,
         page,
         limit,
-        totalPages: Math.max(1, Math.ceil((count || 0) / limit)),
+        totalPages: Math.max(1, Math.ceil(filteredTotal / limit)),
       },
       { headers: NO_STORE_HEADERS }
     );

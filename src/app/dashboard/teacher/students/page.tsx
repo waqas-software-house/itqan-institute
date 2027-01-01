@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { TeacherRoute } from "@/components/auth/ProtectedRoute";
@@ -12,137 +12,31 @@ import {
   MessageCircle,
   Eye,
   BookOpen,
-  Calendar,
   TrendingUp,
-  Clock,
-  X
+  X,
+  RefreshCw,
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { useTeacherStudents } from "@/hooks/use-realtime-data";
-import { supabaseBrowser, getCurrentUser } from "@/lib/supabase-browser";
+import { useAuth } from "@/contexts/AuthContext";
+import { getTeacherProfile } from "@/lib/supabase-browser";
+import { formatDateOnly, NOT_PROVIDED } from "@/lib/admin-format";
+import { useDataSyncListener } from "@/lib/data-sync";
 
-// Mock data for teacher's students
-type Attendance = { present: number; absent: number; late: number };
-type Student = {
-  id: number;
-  name: string;
-  email: string;
-  phone: string;
-  course: string;
-  progress: number;
-  lastSession: string;
-  nextSession: string;
-  attendance: Attendance;
-  status: string;
-  avatar: string;
-};
-
-const mockStudents: Student[] = [
-  {
-    id: 1,
-    name: "Ahmed Khan",
-    email: "ahmed.khan@email.com",
-    phone: "+1-234-567-8901",
-    course: "Noorani Qaida",
-    progress: 75,
-    lastSession: "2025-03-13",
-    nextSession: "2025-03-15 10:00 AM",
-    attendance: { present: 12, absent: 2, late: 1 },
-    status: "active",
-    avatar: "A"
-  },
-  {
-    id: 2,
-    name: "Fatima Ali",
-    email: "fatima.ali@email.com",
-    phone: "+1-234-567-8902",
-    course: "Quran with Tajweed",
-    progress: 45,
-    lastSession: "2025-03-12",
-    nextSession: "2025-03-14 11:30 AM",
-    attendance: { present: 15, absent: 0, late: 1 },
-    status: "active",
-    avatar: "F"
-  },
-  {
-    id: 3,
-    name: "Muhammad Hassan",
-    email: "muhammad.hassan@email.com",
-    phone: "+1-234-567-8903",
-    course: "Hifz-ul-Quran",
-    progress: 60,
-    lastSession: "2025-03-10",
-    nextSession: "2025-03-14 2:00 PM",
-    attendance: { present: 10, absent: 3, late: 0 },
-    status: "active",
-    avatar: "M"
-  },
-  {
-    id: 4,
-    name: "Aisha Rahman",
-    email: "aisha.rahman@email.com",
-    phone: "+1-234-567-8904",
-    course: "Beginner Arabic",
-    progress: 30,
-    lastSession: "2025-03-06",
-    nextSession: "2025-03-15 3:30 PM",
-    attendance: { present: 8, absent: 4, late: 2 },
-    status: "needs_attention",
-    avatar: "A"
-  },
-  {
-    id: 5,
-    name: "Omar Farooq",
-    email: "omar.farooq@email.com",
-    phone: "+1-234-567-8905",
-    course: "Quran with Tajweed",
-    progress: 85,
-    lastSession: "2025-03-13",
-    nextSession: "2025-03-15 4:00 PM",
-    attendance: { present: 14, absent: 1, late: 0 },
-    status: "active",
-    avatar: "O"
-  },
-  {
-    id: 6,
-    name: "Zainab Malik",
-    email: "zainab.malik@email.com",
-    phone: "+1-234-567-8906",
-    course: "Noorani Qaida",
-    progress: 50,
-    lastSession: "2025-03-11",
-    nextSession: "2025-03-14 5:00 PM",
-    attendance: { present: 11, absent: 2, late: 1 },
-    status: "active",
-    avatar: "Z"
-  },
-  {
-    id: 7,
-    name: "Yusuf Ahmed",
-    email: "yusuf.ahmed@email.com",
-    phone: "+1-234-567-8907",
-    course: "Intermediate Arabic",
-    progress: 65,
-    lastSession: "2025-03-12",
-    nextSession: "2025-03-15 6:00 PM",
-    attendance: { present: 13, absent: 1, late: 0 },
-    status: "active",
-    avatar: "Y"
-  },
-  {
-    id: 8,
-    name: "Sarah Khan",
-    email: "sarah.khan@email.com",
-    phone: "+1-234-567-8908",
-    course: "Basic Fiqh",
-    progress: 40,
-    lastSession: "2025-03-09",
-    nextSession: "2025-03-16 10:00 AM",
-    attendance: { present: 9, absent: 3, late: 1 },
-    status: "active",
-    avatar: "S"
-  }
-];
+interface TeacherStudent {
+  enrollment_id?: string;
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  course?: string | null;
+  course_id?: string | null;
+  progress?: number | null;
+  status?: string | null;
+  enrolled_at?: string | null;
+  avatar?: string | null;
+}
 
 export default function TeacherStudentsPage() {
   return (
@@ -154,67 +48,84 @@ export default function TeacherStudentsPage() {
 
 function TeacherStudentsContent() {
   const { isRTL } = useTranslation();
-  const [isConnected, setIsConnected] = useState(false);
+  const { user } = useAuth();
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCourse, setSelectedCourse] = useState("all");
-  const [selectedStudent, setSelectedStudent] = useState<typeof mockStudents[0] | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<TeacherStudent | null>(null);
   const [showStudentModal, setShowStudentModal] = useState(false);
 
-  // Get teacher ID from localStorage on mount
   useEffect(() => {
-    const user = getCurrentUser();
-    if (user?.id) {
-      setTeacherId(user.id);
-    } else {
-      // Demo teacher ID for development
-      setTeacherId('demo-teacher-1');
+    let active = true;
+    async function loadProfile() {
+      if (!user?.id) return;
+      if (user.role === "teacher") {
+        const profile = await getTeacherProfile(user.id);
+        if (active && profile?.id) {
+          setTeacherId(profile.id);
+        }
+      } else if (user.role === "admin") {
+        if (active) setTeacherId(user.id);
+      }
     }
-  }, []);
-
-  // Use real-time hook for teacher students
-  const { students: fetchedStudents } = useTeacherStudents(teacherId, selectedCourse === "all" ? undefined : selectedCourse);
-
-  // Monitor real-time connection
-  useEffect(() => {
-    const channel = supabaseBrowser.channel('teacher-students-connection');
-    
-    channel.subscribe((status) => {
-      setIsConnected(status === 'SUBSCRIBED');
-    });
-
+    void loadProfile();
     return () => {
-      supabaseBrowser.removeChannel(channel);
+      active = false;
     };
-  }, []);
+  }, [user?.id, user?.role]);
 
-  // Use fetched students or fall back to mock data
-  const students = fetchedStudents.length > 0 ? fetchedStudents : mockStudents;
+  const {
+    students: fetchedStudents,
+    loading,
+    error,
+    refetch,
+  } = useTeacherStudents(teacherId, undefined);
 
-  // Get unique courses for filter
-  const courses = ["all", ...new Set(students.map((s: Student | Record<string, unknown>) => (s as Student).course || (s as { courses?: { title: string } }).courses?.title))];
+  useDataSyncListener(["students", "enrollments", "dashboard"], () => {
+    void refetch();
+  }, Boolean(teacherId));
 
-  // Filter students
-  const filteredStudents = students.filter((student: Student | Record<string, unknown>) => {
-    const s = student as Student & { users?: { full_name: string; email: string }; courses?: { title: string } };
-    const name = s.name || s.users?.full_name || '';
-    const email = s.email || s.users?.email || '';
-    const course = s.course || s.courses?.title || '';
-    const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         email.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCourse = selectedCourse === "all" || course === selectedCourse;
-    return matchesSearch && matchesCourse;
-  });
+  const students = (fetchedStudents || []) as unknown as TeacherStudent[];
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "active":
-        return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
-      case "needs_attention":
-        return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400";
-      default:
-        return "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400";
+  const courseOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of students) {
+      if (s.course_id && s.course) {
+        map.set(s.course_id, s.course);
+      }
     }
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+  }, [students]);
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return students.filter((s) => {
+      const name = (s.name || "").toLowerCase();
+      const email = (s.email || "").toLowerCase();
+      const matchesSearch = !q || name.includes(q) || email.includes(q);
+      const matchesCourse = selectedCourse === "all" || s.course_id === selectedCourse;
+      return matchesSearch && matchesCourse;
+    });
+  }, [students, searchQuery, selectedCourse]);
+
+  const distinctStudentCount = useMemo(
+    () => new Set(students.map((s) => s.id)).size,
+    [students]
+  );
+
+  const avgProgress = useMemo(() => {
+    const values = students
+      .map((s) => s.progress)
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    if (values.length === 0) return null;
+    return Math.round(values.reduce((acc, v) => acc + v, 0) / values.length);
+  }, [students]);
+
+  const getStatusColor = (status: string | null | undefined) => {
+    if (status === "active") {
+      return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
+    }
+    return "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
   };
 
   const getProgressColor = (progress: number) => {
@@ -223,48 +134,56 @@ function TeacherStudentsContent() {
     return "bg-red-500";
   };
 
-  const handleViewStudent = (student: Student | Record<string, unknown>) => {
-    setSelectedStudent(student as Student);
-    setShowStudentModal(true);
-  };
+  const sanitizePhoneForWa = (phone: string | null | undefined) =>
+    phone ? phone.replace(/[^0-9]/g, "") : "";
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <DashboardSidebar userType="teacher" />
 
-      <main className={`p-6 ${isRTL ? "mr-64" : "ml-64"}`}>
+      <main className={`p-6 ${isRTL ? "lg:mr-64" : "lg:ml-64"}`}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="max-w-7xl mx-auto"
         >
-          {/* Header */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                  <Users className="w-8 h-8 text-emerald-600" />
-                  My Students
-                </h1>
-                <p className="text-gray-600 dark:text-gray-400 mt-2">
-                  View and manage your assigned students
-                </p>
-              </div>
-              <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium ${isConnected ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>
-                <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'} animate-pulse`} />
-                {isConnected ? 'Real-time Connected' : 'Connecting...'}
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+                <Users className="w-8 h-8 text-emerald-600" />
+                My Students
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400 mt-1">
+                Students actively enrolled in your assigned courses.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          {error && (
+            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+              {error}
+            </div>
+          )}
+
+          {/* Real Stats Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                   <Users className="w-5 h-5 text-emerald-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{mockStudents.length}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Total Students</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{distinctStudentCount}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Assigned Students</p>
                 </div>
               </div>
             </div>
@@ -274,8 +193,8 @@ function TeacherStudentsContent() {
                   <BookOpen className="w-5 h-5 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{courses.length - 1}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Courses</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{courseOptions.length}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Active Courses</p>
                 </div>
               </div>
             </div>
@@ -285,19 +204,10 @@ function TeacherStudentsContent() {
                   <TrendingUp className="w-5 h-5 text-yellow-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">56%</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {avgProgress !== null ? `${avgProgress}%` : NOT_PROVIDED}
+                  </p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">Avg Progress</p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-purple-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">8</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Sessions Today</p>
                 </div>
               </div>
             </div>
@@ -323,9 +233,10 @@ function TeacherStudentsContent() {
                   onChange={(e) => setSelectedCourse(e.target.value)}
                   className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 >
-                  {courses.map(course => (
-                    <option key={course} value={course}>
-                      {course === "all" ? "All Courses" : course}
+                  <option value="all">All Courses</option>
+                  {courseOptions.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.title}
                     </option>
                   ))}
                 </select>
@@ -335,113 +246,143 @@ function TeacherStudentsContent() {
 
           {/* Students Table */}
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700/50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Student
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Course
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Progress
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Last Session
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Attendance
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {filteredStudents.map((student: Record<string, unknown>, index: number) => (
-                    <motion.tr
-                      key={String(student.id)}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.05 }}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{String(student.avatar)}</span>
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{String(student.name)}</p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">{String(student.email)}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="px-3 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                          {String(student.course)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-24 h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full ${getProgressColor(Number(student.progress))} rounded-full transition-all`}
-                              style={{ width: `${Number(student.progress) || 0}%` }}
-                            />
-                          </div>
-                          <span className="text-sm font-medium text-gray-900 dark:text-white">{Number(student.progress) || 0}%</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-gray-600 dark:text-gray-300">
-                        {String(student.lastSession)}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <span className="text-green-600 dark:text-green-400 text-sm">{Number((student.attendance as Record<string, unknown>)?.present) || 0}P</span>
-                          <span className="text-red-600 dark:text-red-400 text-sm">{Number((student.attendance as Record<string, unknown>)?.absent) || 0}A</span>
-                          <span className="text-yellow-600 dark:text-yellow-400 text-sm">{Number((student.attendance as Record<string, unknown>)?.late) || 0}L</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleViewStudent(student)}
-                            className="p-2 text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-lg transition-colors"
-                            title="View Details"
-                          >
-                            <Eye className="w-5 h-5" />
-                          </button>
-                          <a
-                            href={`mailto:${student.email}`}
-                            className="p-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                            title="Send Email"
-                          >
-                            <Mail className="w-5 h-5" />
-                          </a>
-                          <a
-                            href={`https://wa.me/${String(student.phone || '').replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
-                            title="WhatsApp"
-                          >
-                            <MessageCircle className="w-5 h-5" />
-                          </a>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {filteredStudents.length === 0 && (
-              <div className="p-8 text-center">
-                <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500 dark:text-gray-400">No students found matching your criteria</p>
+            {loading ? (
+              <div className="p-10 text-center text-gray-500">Loading students...</div>
+            ) : filteredStudents.length === 0 ? (
+              <div className="p-12 text-center">
+                <Users className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-700 dark:text-gray-300 font-medium">No enrolled students found</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Students assigned to your courses will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 dark:bg-gray-700/50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Student
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Course
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Progress
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Enrolled Date
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    {filteredStudents.map((student, index) => {
+                      const waPhone = sanitizePhoneForWa(student.phone);
+                      const progressVal =
+                        typeof student.progress === "number" && Number.isFinite(student.progress)
+                          ? student.progress
+                          : null;
+                      return (
+                        <motion.tr
+                          key={student.enrollment_id || `${student.id}-${student.course_id || index}`}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.03 }}
+                          className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  {(student.avatar || student.name || "?").charAt(0).toUpperCase()}
+                                </span>
+                              </div>
+                              <div>
+                                <p className="font-medium text-gray-900 dark:text-white">
+                                  {student.name || NOT_PROVIDED}
+                                </p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                  {student.email || NOT_PROVIDED}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className="px-3 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                              {student.course || NOT_PROVIDED}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            {progressVal !== null ? (
+                              <div className="flex items-center gap-2">
+                                <div className="w-24 h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full ${getProgressColor(progressVal)} rounded-full`}
+                                    style={{ width: `${Math.min(100, Math.max(0, progressVal))}%` }}
+                                  />
+                                </div>
+                                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {progressVal}%
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-400">{NOT_PROVIDED}</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
+                            {formatDateOnly(student.enrolled_at)}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`px-2 py-1 rounded-full text-xs capitalize ${getStatusColor(student.status)}`}>
+                              {student.status || "active"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedStudent(student);
+                                  setShowStudentModal(true);
+                                }}
+                                className="p-2 text-gray-600 dark:text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <Eye className="w-5 h-5" />
+                              </button>
+                              {student.email && (
+                                <a
+                                  href={`mailto:${student.email}`}
+                                  className="p-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                                  title="Send Email"
+                                >
+                                  <Mail className="w-5 h-5" />
+                                </a>
+                              )}
+                              {waPhone && (
+                                <a
+                                  href={`https://wa.me/${waPhone}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-2 text-gray-600 dark:text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
+                                  title="WhatsApp"
+                                >
+                                  <MessageCircle className="w-5 h-5" />
+                                </a>
+                              )}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
@@ -459,6 +400,7 @@ function TeacherStudentsContent() {
             <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">Student Details</h2>
               <button
+                type="button"
                 onClick={() => setShowStudentModal(false)}
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
@@ -466,109 +408,78 @@ function TeacherStudentsContent() {
               </button>
             </div>
 
-            <div className="p-6">
-              {/* Student Header */}
-              <div className="flex items-center gap-4 mb-6">
+            <div className="p-6 space-y-6">
+              <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                  <span className="text-2xl text-emerald-600 dark:text-emerald-400 font-bold">{selectedStudent.avatar}</span>
+                  <span className="text-2xl text-emerald-600 dark:text-emerald-400 font-bold">
+                    {(selectedStudent.avatar || selectedStudent.name || "?").charAt(0).toUpperCase()}
+                  </span>
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedStudent.name}</h3>
-                  <span className={`px-2 py-1 rounded-full text-xs ${getStatusColor(selectedStudent.status)}`}>
-                    {selectedStudent.status === "active" ? "Active" : "Needs Attention"}
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                    {selectedStudent.name || NOT_PROVIDED}
+                  </h3>
+                  <span className={`px-2 py-1 rounded-full text-xs capitalize ${getStatusColor(selectedStudent.status)}`}>
+                    {selectedStudent.status || "active"}
                   </span>
                 </div>
               </div>
 
-              {/* Contact Info */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Email</p>
-                  <p className="text-gray-900 dark:text-white">{selectedStudent.email}</p>
+                  <p className="text-gray-900 dark:text-white">{selectedStudent.email || NOT_PROVIDED}</p>
                 </div>
                 <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Phone</p>
-                  <p className="text-gray-900 dark:text-white">{selectedStudent.phone}</p>
+                  <p className="text-gray-900 dark:text-white">{selectedStudent.phone || NOT_PROVIDED}</p>
+                </div>
+                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Country</p>
+                  <p className="text-gray-900 dark:text-white">{selectedStudent.country || NOT_PROVIDED}</p>
+                </div>
+                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Enrolled Date</p>
+                  <p className="text-gray-900 dark:text-white">{formatDateOnly(selectedStudent.enrolled_at)}</p>
                 </div>
               </div>
 
-              {/* Course Info */}
-              <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg mb-6">
+              <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-sm text-gray-500 dark:text-gray-400">Enrolled Course</p>
                   <span className="px-3 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                    {selectedStudent.course}
+                    {selectedStudent.course || NOT_PROVIDED}
                   </span>
                 </div>
-                <div className="mt-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Progress</p>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">{selectedStudent.progress}%</p>
-                  </div>
-                  <div className="w-full h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${getProgressColor(selectedStudent.progress)} rounded-full`}
-                      style={{ width: `${selectedStudent.progress}%` }}
-                    />
-                  </div>
-                </div>
+                <p className="text-sm text-gray-600 dark:text-gray-300 mt-3">
+                  Progress:{" "}
+                  {typeof selectedStudent.progress === "number"
+                    ? `${selectedStudent.progress}%`
+                    : NOT_PROVIDED}
+                </p>
               </div>
 
-              {/* Session Info */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Clock className="w-4 h-4 text-gray-400" />
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Last Session</p>
-                  </div>
-                  <p className="text-gray-900 dark:text-white font-medium">{selectedStudent.lastSession}</p>
-                </div>
-                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Calendar className="w-4 h-4 text-gray-400" />
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Next Session</p>
-                  </div>
-                  <p className="text-gray-900 dark:text-white font-medium">{selectedStudent.nextSession}</p>
-                </div>
-              </div>
-
-              {/* Attendance Summary */}
-              <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg mb-6">
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Attendance Summary</p>
-                <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-green-500" />
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Present: {selectedStudent.attendance.present}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500" />
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Absent: {selectedStudent.attendance.absent}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Late: {selectedStudent.attendance.late}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
               <div className="flex gap-3">
-                <a
-                  href={`mailto:${selectedStudent.email}`}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  <Mail className="w-5 h-5" />
-                  Send Email
-                </a>
-                <a
-                  href={`https://wa.me/${selectedStudent.phone.replace(/[^0-9]/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-                >
-                  <MessageCircle className="w-5 h-5" />
-                  WhatsApp
-                </a>
+                {selectedStudent.email && (
+                  <a
+                    href={`mailto:${selectedStudent.email}`}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <Mail className="w-5 h-5" />
+                    Send Email
+                  </a>
+                )}
+                {sanitizePhoneForWa(selectedStudent.phone) && (
+                  <a
+                    href={`https://wa.me/${sanitizePhoneForWa(selectedStudent.phone)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    WhatsApp
+                  </a>
+                )}
               </div>
             </div>
           </motion.div>

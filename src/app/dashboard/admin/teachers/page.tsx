@@ -33,6 +33,7 @@ import {
   formatSpecText,
   normalizeSpecList,
 } from "@/lib/admin-format";
+import { emitDataChanged } from "@/lib/data-sync";
 import {
   GraduationCap,
   Plus,
@@ -145,6 +146,8 @@ function TeachersContent() {
   const {
     data: teachers,
     total,
+    globalTotal,
+    stats,
     page,
     limit,
     search,
@@ -213,6 +216,13 @@ function TeachersContent() {
           status: action === "approved" ? "active" : "rejected",
         });
       }
+      emitDataChanged(
+        "teachers",
+        "applications",
+        "admissions",
+        "registrations",
+        "dashboard"
+      );
       setViewTeacher(null);
       setAdminNotes("");
       await refetch();
@@ -428,6 +438,26 @@ function TeachersContent() {
         }
       />
 
+      {stats && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+          {[
+            { label: "Total Teachers", value: stats.total ?? globalTotal, color: "text-gray-900 dark:text-gray-100" },
+            { label: "Active", value: stats.active ?? 0, color: "text-emerald-600" },
+            { label: "Pending", value: stats.pending ?? 0, color: "text-amber-600" },
+            { label: "Inactive", value: stats.inactive ?? 0, color: "text-gray-500" },
+            { label: "Rejected", value: stats.rejected ?? 0, color: "text-red-600" },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3"
+            >
+              <p className="text-xs text-gray-500 dark:text-gray-400">{item.label}</p>
+              <p className={`text-xl font-bold mt-0.5 ${item.color}`}>{item.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <AdminCard>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 mb-6">
           <div className="xl:col-span-2">
@@ -463,7 +493,7 @@ function TeachersContent() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Showing <span className="font-semibold text-gray-800 dark:text-gray-200">{teachers.length}</span> of{" "}
-            <span className="font-semibold text-gray-800 dark:text-gray-200">{total}</span> teachers
+            <span className="font-semibold text-gray-800 dark:text-gray-200">{total}</span> matching ({globalTotal} total)
           </p>
           <div className="flex items-center gap-2">
             <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />

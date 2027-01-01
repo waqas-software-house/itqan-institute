@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { requireStudent, isValidUuid } from '@/lib/admission/auth-server';
+import { APP_TIMEZONE, getTodayDateInTimeZone } from '@/lib/timezone';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,47 +24,56 @@ export async function GET(request: Request) {
       targetStudentId = auth.user.studentId || auth.user.id;
     }
 
-    const { data: enrollments, error: enrollmentsError } = await supabaseAdmin
-      .from('enrollments')
-      .select('*, courses(title, id), teachers(full_name)')
-      .eq('student_id', targetStudentId)
-      .eq('status', 'active');
-
-    if (enrollmentsError) {
-      console.error('Enrollments fetch error:', enrollmentsError);
+    if (!isValidUuid(targetStudentId)) {
+      return NextResponse.json({ error: 'Valid student ID required' }, { status: 400 });
     }
 
-    const { data: attendance } = await supabaseAdmin
-      .from('attendance')
-      .select('status')
-      .eq('student_id', targetStudentId);
+    const today = getTodayDateInTimeZone(APP_TIMEZONE);
 
-    const totalAttendance = attendance?.length || 0;
-    const presentCount = attendance?.filter((a) => a.status === 'present').length || 0;
-    const attendanceRate = totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0;
+    const [enrollmentsRes, attendanceRes, sessionsRes, certificatesRes] =
+      await Promise.all([
+        supabaseAdmin
+          .from('enrollments')
+          .select('*, courses(title, id), teachers(full_name)')
+          .eq('student_id', targetStudentId)
+          .eq('status', 'active'),
+        supabaseAdmin
+          .from('attendance')
+          .select('status')
+          .eq('student_id', targetStudentId),
+        supabaseAdmin
+          .from('sessions')
+          .select('*, courses(title), teachers(full_name)')
+          .eq('student_id', targetStudentId)
+          .gte('scheduled_date', today)
+          .order('scheduled_date', { ascending: true })
+          .limit(5),
+        supabaseAdmin
+          .from('certificates')
+          .select('*')
+          .eq('student_id', targetStudentId),
+      ]);
 
-    const { data: sessions } = await supabaseAdmin
-      .from('sessions')
-      .select('*, courses(title), teachers(full_name)')
-      .eq('student_id', targetStudentId)
-      .gte('scheduled_date', new Date().toISOString().split('T')[0])
-      .order('scheduled_date', { ascending: true })
-      .limit(5);
+    if (enrollmentsRes.error) {
+      console.error('Enrollments fetch error:', enrollmentsRes.error);
+    }
 
-    const { data: certificates } = await supabaseAdmin
-      .from('certificates')
-      .select('*')
-      .eq('student_id', targetStudentId);
+    const attendance = attendanceRes.data || [];
+    const totalAttendance = attendance.length;
+    const presentCount = attendance.filter((a) => a.status === 'present').length;
+    const attendanceRate =
+      totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : null;
 
     return NextResponse.json({
-      enrollments: enrollments || [],
-      upcomingSessions: sessions || [],
-      certificates: certificates || [],
+      enrollments: enrollmentsRes.data || [],
+      upcomingSessions: sessionsRes.data || [],
+      certificates: certificatesRes.data || [],
       attendanceRate,
+      attendanceCount: totalAttendance,
+      timezone: APP_TIMEZONE,
     });
   } catch (error: unknown) {
     console.error('Student dashboard error:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to fetch dashboard data';
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch dashboard data' }, { status: 500 });
   }
 }

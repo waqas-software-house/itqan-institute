@@ -4,6 +4,7 @@ import { requireAdmin, sanitizeFilterTerm } from '@/lib/admission/auth-server';
 import {
   enrichLegacyRecords,
   findApplicationMatchesByNumber,
+  getGlobalEntityStats,
   isMissingSchemaError,
   type EnrichedAdmissionData,
 } from '@/lib/admission/admin-records';
@@ -99,7 +100,10 @@ export async function GET(request: Request) {
     };
 
     if (needsInMemoryAdmissionOps) {
-      const { data, error } = await buildQuery().range(0, 999);
+      const [{ data, error }, stats] = await Promise.all([
+        buildQuery().range(0, 999),
+        getGlobalEntityStats('students'),
+      ]);
       if (error) throw error;
 
       let enriched = await enrichLegacyRecords((data || []) as Array<Record<string, unknown> & { id: string; created_at?: string; full_name?: string; status?: string; admission?: EnrichedAdmissionData }>, 'student');
@@ -148,6 +152,9 @@ export async function GET(request: Request) {
         {
           students: paged,
           total,
+          filteredTotal: total,
+          globalTotal: stats.total,
+          stats,
           page,
           limit,
           totalPages: Math.max(1, Math.ceil(total / limit)),
@@ -156,7 +163,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const { data, error, count } = await buildQuery().range((page - 1) * limit, page * limit - 1);
+    const [{ data, error, count }, stats] = await Promise.all([
+      buildQuery().range((page - 1) * limit, page * limit - 1),
+      getGlobalEntityStats('students'),
+    ]);
     if (error) throw error;
 
     const enriched = await enrichLegacyRecords((data || []) as Array<Record<string, unknown> & { id: string }>, 'student');
@@ -166,6 +176,9 @@ export async function GET(request: Request) {
       {
         students: enriched,
         total,
+        filteredTotal: total,
+        globalTotal: stats.total,
+        stats,
         page,
         limit,
         totalPages: Math.max(1, Math.ceil(total / limit)),

@@ -1,217 +1,127 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/admission/auth-server';
+import { requireAdmin, sanitizeFilterTerm } from '@/lib/admission/auth-server';
+import {
+  enrichApplications,
+  enrichLegacyRecords,
+  getGlobalApplicationStats,
+  isMissingSchemaError,
+  type ApplicationRow,
+} from '@/lib/admission/admin-records';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/admin/enhanced-approvals - Get all applications
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, private' };
+
+// GET /api/admin/enhanced-approvals - Unified approvals endpoint without N+1 broken legacy queries
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-
-    // Get query parameters
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status');
-    const role = searchParams.get('role');
-    const search = searchParams.get('search');
+    const status = (searchParams.get('status') || '').trim().toLowerCase();
+    const role = (searchParams.get('role') || '').trim().toLowerCase();
+    const search = sanitizeFilterTerm(searchParams.get('search') || '');
 
-    // Build query
-    let query = supabaseAdmin
-      .from('students')
-      .select(`
-        id,
-        user_id,
-        full_name,
-        email,
-        phone,
-        country,
-        city,
-        full_address,
-        profile_picture_url,
-        role,
-        status,
-        is_approved,
-        is_flagged,
-        flag_reason,
-        submitted_from_ip,
-        created_at,
-        guardian_name,
-        guardian_phone,
-        academic_details,
-        school_name,
-        mosque_name,
-        madrasa_name
-      `);
+    // Primary authoritative source: `public.applications`
+    let appQuery = supabaseAdmin
+      .from('applications')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-    // Apply filters
     if (status && status !== 'all') {
       if (status === 'flagged') {
-        query = query.eq('is_flagged', true);
-      } else {
-        query = query.eq('status', status);
+        appQuery = appQuery.eq('is_flagged', true);
+      } else if (['pending', 'under_review', 'approved', 'rejected', 'deferred'].includes(status)) {
+        appQuery = appQuery.eq('status', status);
       }
     }
-    
-    if (role && role !== 'all') {
-      query = query.eq('role', role);
+
+    if (role && (role === 'student' || role === 'teacher')) {
+      appQuery = appQuery.eq('applicant_type', role);
     }
 
     if (search) {
-      const safeSearch = search.trim().replace(/[%(),.*\\]/g, '').slice(0, 80);
-      if (safeSearch) {
-        query = query.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%`);
-      }
-    }
-
-    // Order by created_at desc (newest first)
-    query = query.order('created_at', { ascending: false });
-
-    const { data: students, error: studentsError } = await query;
-
-    if (studentsError) {
-      console.error('Error fetching students:', studentsError);
-      return NextResponse.json(
-        { error: 'Failed to fetch applications' },
-        { status: 500 }
+      appQuery = appQuery.or(
+        `full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%,application_number.ilike.%${search}%`
       );
     }
 
-    // Fetch additional data for each student
-    const applications = await Promise.all(
-      (students || []).map(async (student: Record<string, unknown>) => {
-        // Fetch Islamic qualifications
-        const { data: qualifications } = await supabaseAdmin
-          .from('islamic_education_qualifications')
-          .select('*')
-          .eq('student_id', student.id)
-          .single();
+    const [{ data: appRows, error: appErr }, globalStats] = await Promise.all([
+      appQuery,
+      getGlobalApplicationStats(),
+    ]);
 
-        // Fetch previous education
-        const { data: education } = await supabaseAdmin
-          .from('previous_education')
-          .select('*')
-          .eq('student_id', student.id);
+    if (!appErr) {
+      const enriched = await enrichApplications((appRows || []) as ApplicationRow[], {
+        includeEducation: true,
+      });
+      return NextResponse.json(
+        {
+          success: true,
+          source: 'applications',
+          applications: enriched,
+          count: enriched.length,
+          stats: globalStats,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
-        // Fetch role-specific info
-        const { data: roleInfo } = await supabaseAdmin
-          .from('role_specific_info')
-          .select('*')
-          .eq('user_id', student.user_id)
-          .eq('role', student.role)
-          .single();
+    if (!isMissingSchemaError(appErr)) {
+      throw appErr;
+    }
 
-        return {
-          ...student,
-          islamic_qualifications: qualifications || null,
-          previous_education: education || [],
-          role_info: roleInfo || null,
-        };
-      })
-    );
-
-    // Also fetch teachers with similar structure
-    let teachersQuery = supabaseAdmin
-      .from('teachers')
-      .select(`
-        id,
-        user_id,
-        full_name,
-        email,
-        phone,
-        country,
-        city,
-        full_address,
-        profile_picture_url,
-        role,
-        status,
-        is_approved,
-        is_flagged,
-        flag_reason,
-        submitted_from_ip,
-        created_at,
-        school_name,
-        teaching_subject,
-        years_of_experience,
-        mosque_name,
-        mosque_city,
-        mosque_address,
-        years_serving,
-        madrasa_name,
-        madrasa_city,
-        madrasa_address,
-        subjects_teaching
-      `);
-
-    // Apply filters
-    if (status && status !== 'all') {
-      if (status === 'flagged') {
-        teachersQuery = teachersQuery.eq('is_flagged', true);
-      } else {
-        teachersQuery = teachersQuery.eq('status', status);
+    // Graceful pre-migration fallback using bulk UUID enrichment (no N+1 .single() calls)
+    const fetchLegacy = async (table: 'students' | 'teachers') => {
+      if (role && role !== 'all' && role !== (table === 'students' ? 'student' : 'teacher')) {
+        return [];
       }
-    }
-    
-    if (role && role !== 'all') {
-      teachersQuery = teachersQuery.eq('role', role);
-    }
-
-    if (search) {
-      const safeSearch = search.trim().replace(/[%(),.*\\]/g, '').slice(0, 80);
-      if (safeSearch) {
-        teachersQuery = teachersQuery.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%`);
+      let q = supabaseAdmin.from(table).select('*').order('created_at', { ascending: false });
+      if (status && status !== 'all') {
+        q = status === 'flagged' ? q.eq('is_flagged', true) : q.eq('status', status);
       }
-    }
-
-    teachersQuery = teachersQuery.order('created_at', { ascending: false });
-
-    const { data: teachers, error: teachersError } = await teachersQuery;
-
-    if (teachersError) {
-      console.error('Error fetching teachers:', teachersError);
-    }
-
-    // Format teacher data to match student structure
-    const formattedTeachers = (teachers || []).map((teacher: Record<string, unknown>) => ({
-      ...teacher,
-      role_info: {
-        school_name: teacher.school_name,
-        teaching_subject: teacher.teaching_subject,
-        years_of_experience: teacher.years_of_experience,
-        mosque_name: teacher.mosque_name,
-        mosque_city: teacher.mosque_city,
-        mosque_address: teacher.mosque_address,
-        years_serving: teacher.years_serving,
-        madrasa_name: teacher.madrasa_name,
-        madrasa_city: teacher.madrasa_city,
-        madrasa_address: teacher.madrasa_address,
-        subjects_teaching: teacher.subjects_teaching,
-      },
-      previous_education: [],
-    }));
-
-    // Combine and sort all applications
-    const allApplications = [...applications, ...formattedTeachers].sort(
-      (a, b) => {
-        const dateA = new Date((a as unknown as { created_at: string }).created_at).getTime();
-        const dateB = new Date((b as unknown as { created_at: string }).created_at).getTime();
-        return dateB - dateA;
+      if (search) {
+        q = q.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
       }
-    );
+      const { data, error } = await q;
+      if (error) return [];
+      return enrichLegacyRecords(
+        (data || []) as Array<Record<string, unknown> & { id: string }>,
+        table === 'students' ? 'student' : 'teacher'
+      );
+    };
 
-    return NextResponse.json({
-      success: true,
-      applications: allApplications,
-      count: allApplications.length,
+    const [students, teachers] = await Promise.all([
+      fetchLegacy('students'),
+      fetchLegacy('teachers'),
+    ]);
+
+    const combined = [
+      ...students.map((s) => ({ ...s, applicant_type: 'student' })),
+      ...teachers.map((t) => ({ ...t, applicant_type: 'teacher' })),
+    ].sort((a, b) => {
+      const at = Date.parse(String((a as { created_at?: string }).created_at || '')) || 0;
+      const bt = Date.parse(String((b as { created_at?: string }).created_at || '')) || 0;
+      return bt - at;
     });
 
-  } catch (error: unknown) {
-    console.error('Enhanced approvals GET error:', error);
-    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
     return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
+      {
+        success: true,
+        source: 'legacy_fallback',
+        applications: combined,
+        count: combined.length,
+        stats: globalStats,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  } catch (error) {
+    console.error('Enhanced approvals GET error:', error);
+    return NextResponse.json(
+      { error: 'Failed to load applications' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

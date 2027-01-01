@@ -10,8 +10,6 @@ import {
   Calendar,
   Clock,
   CheckCircle,
-  XCircle,
-  AlertCircle,
   ChevronRight,
   Upload,
   MessageCircle,
@@ -24,18 +22,7 @@ import Link from "next/link";
 import { useTranslation } from "@/hooks/use-translation";
 import { useTeacherDashboard } from "@/hooks/use-realtime-data";
 import { supabaseBrowser, getCurrentUser } from "@/lib/supabase-browser";
-
-function getStatusIcon(status: string) {
-  switch (status) {
-    case "present":
-    case "completed":
-      return <CheckCircle className="w-5 h-5 text-green-500" />;
-    case "absent":
-      return <XCircle className="w-5 h-5 text-red-500" />;
-    default:
-      return <AlertCircle className="w-5 h-5 text-yellow-500" />;
-  }
-}
+import { formatDateOnly, NOT_PROVIDED } from "@/lib/admin-format";
 
 export default function TeacherDashboard() {
   return (
@@ -72,7 +59,7 @@ function TeacherDashboardContent() {
   }, []);
 
   // Use real-time hook for teacher dashboard
-  const { stats, todaySchedule, students, loading, refetch } = useTeacherDashboard(teacherId);
+  const { stats, todaySchedule, students, attendanceRate, totalSessions, loading, refetch } = useTeacherDashboard(teacherId);
 
   // Monitor real-time connection
   useEffect(() => {
@@ -200,7 +187,14 @@ function TeacherDashboardContent() {
                     <RefreshCw className="w-6 h-6 animate-spin text-[var(--primary)]" />
                   </div>
                 ) : todaySchedule.length > 0 ? (
-                  todaySchedule.map((session: Record<string, unknown>) => (
+                  todaySchedule.map((session: Record<string, unknown>) => {
+                    const nestedStudent = session.students as { full_name?: string; email?: string } | null;
+                    const nestedCourse = session.courses as { title?: string } | null;
+                    const studentLabel = nestedStudent?.full_name || String(session.student_name || "").trim() || NOT_PROVIDED;
+                    const courseLabel = nestedCourse?.title || String(session.course_title || "").trim() || NOT_PROVIDED;
+                    const timeLabel = String(session.scheduled_time || session.time || "").trim() || NOT_PROVIDED;
+                    const durationLabel = typeof session.duration === "number" ? `${session.duration} min` : (String(session.duration || "").trim() || NOT_PROVIDED);
+                    return (
                     <div key={String(session.id)} className="p-4 flex items-center justify-between hover:bg-[var(--background-green)] transition-colors">
                       <div className="flex items-center gap-4">
                         <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
@@ -213,16 +207,17 @@ function TeacherDashboardContent() {
                           )}
                         </div>
                         <div>
-                          <p className="text-[var(--text-primary)] font-medium">{String(session.student_name || session.student || 'Student')}</p>
-                          <p className="text-[var(--text-muted)] text-sm">{String(session.course_title || session.course || 'Course')}</p>
+                          <p className="text-[var(--text-primary)] font-medium">{studentLabel}</p>
+                          <p className="text-[var(--text-muted)] text-sm">{courseLabel}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-[var(--text-primary)] font-semibold">{String(session.time || 'TBD')}</p>
-                        <p className="text-[var(--text-muted)] text-sm">{String(session.duration || '30 min')}</p>
+                        <p className="text-[var(--text-primary)] font-semibold">{timeLabel}</p>
+                        <p className="text-[var(--text-muted)] text-sm">{durationLabel}</p>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="p-8 text-center text-[var(--text-muted)]">
                     No classes scheduled for today
@@ -255,42 +250,55 @@ function TeacherDashboardContent() {
                     <RefreshCw className="w-6 h-6 animate-spin text-[var(--primary)]" />
                   </div>
                 ) : students.length > 0 ? (
-                  students.map((student: Record<string, unknown>) => (
-                    <div key={String(student.id)} className="p-4 hover:bg-[var(--background-green)] transition-colors">
+                  students.map((student: Record<string, unknown>) => {
+                    const nestedStudent = student.students as { full_name?: string; email?: string } | null;
+                    const nestedCourse = student.courses as { title?: string } | null;
+                    const studentName = nestedStudent?.full_name || String(student.full_name || student.name || "").trim() || NOT_PROVIDED;
+                    const courseTitle = nestedCourse?.title || String(student.course_title || student.course || "").trim() || NOT_PROVIDED;
+                    const hasProgress = typeof student.progress === "number" && Number.isFinite(student.progress);
+                    const enrolledLabel = student.enrolled_at ? formatDateOnly(String(student.enrolled_at)) : NOT_PROVIDED;
+                    const rowKey = String(student.id || student.student_id || `${studentName}-${courseTitle}`);
+                    return (
+                    <div key={rowKey} className="p-4 hover:bg-[var(--background-green)] transition-colors">
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-[var(--primary)]/10 flex items-center justify-center">
-                            <span className="text-[var(--primary)] font-semibold">{String(student.full_name || student.name || 'S').charAt(0)}</span>
+                            <span className="text-[var(--primary)] font-semibold">{studentName.charAt(0).toUpperCase()}</span>
                           </div>
                           <div>
-                            <p className="text-[var(--text-primary)] font-medium">{String(student.full_name || student.name)}</p>
-                            <p className="text-[var(--text-muted)] text-sm">{String(student.course_title || student.course || 'Course')}</p>
+                            <p className="text-[var(--text-primary)] font-medium">{studentName}</p>
+                            <p className="text-[var(--text-muted)] text-sm">{courseTitle}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-6">
                           <div>
                             <p className={`text-[var(--text-muted)] text-xs ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.progress") || "Progress"}</p>
-                            <div className={`flex items-center gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                              <div className="w-20 h-2 bg-[var(--background-green)] rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[var(--primary)] rounded-full"
-                                  style={{ width: `${Number(student.progress) || 0}%` }}
-                                />
+                            {hasProgress ? (
+                              <div className={`flex items-center gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+                                <div className="w-20 h-2 bg-[var(--background-green)] rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-[var(--primary)] rounded-full"
+                                    style={{ width: `${Math.max(0, Math.min(100, Number(student.progress)))}%` }}
+                                  />
+                                </div>
+                                <span className="text-[var(--text-primary)] text-sm font-medium">{Number(student.progress)}%</span>
                               </div>
-                              <span className="text-[var(--text-primary)] text-sm font-medium">{Number(student.progress) || 0}%</span>
-                            </div>
+                            ) : (
+                              <span className="text-[var(--text-muted)] text-sm">{NOT_PROVIDED}</span>
+                            )}
                           </div>
                           <div className={`text-right ${isRTL ? "text-left" : ""}`}>
-                            <p className={`text-[var(--text-muted)] text-xs ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.lastSession") || "Last Session"}</p>
-                            <p className="text-[var(--text-primary)] text-sm">{String(student.last_session || 'N/A')}</p>
+                            <p className={`text-[var(--text-muted)] text-xs ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.enrolled") || "Enrolled"}</p>
+                            <p className="text-[var(--text-primary)] text-sm">{enrolledLabel}</p>
                           </div>
-                          <button className="text-[var(--primary)] hover:bg-[var(--primary)]/10 p-2 rounded-lg transition-colors">
+                          <Link href="/dashboard/teacher/students" className="text-[var(--primary)] hover:bg-[var(--primary)]/10 p-2 rounded-lg transition-colors">
                             <ChevronRight className="w-5 h-5" />
-                          </button>
+                          </Link>
                         </div>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="p-8 text-center text-[var(--text-muted)]">
                     No students assigned yet
@@ -352,21 +360,22 @@ function TeacherDashboardContent() {
                   <div className="p-8 flex items-center justify-center">
                     <RefreshCw className="w-6 h-6 animate-spin text-[var(--primary)]" />
                   </div>
-                ) : students.length > 0 ? (
-                  students.slice(0, 5).map((student: Record<string, unknown>) => (
-                    <div key={String(student.id)} className="p-4 flex items-center justify-between hover:bg-[var(--background-green)] transition-colors">
-                      <div className="flex items-center gap-3">
-                        {getStatusIcon(String(student.attendance_status || 'present'))}
-                        <div>
-                          <p className="text-[var(--text-primary)] font-medium">{String(student.full_name || student.name)}</p>
-                          <p className="text-[var(--text-muted)] text-sm">{String(student.last_session || 'Today')}</p>
-                        </div>
-                      </div>
+                ) : totalSessions > 0 ? (
+                  <div className="p-6 space-y-3">
+                    <div className={`flex items-center justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
+                      <span className="text-[var(--text-muted)] text-sm">{t("dashboard.avgAttendance") || "Avg. Attendance"}</span>
+                      <span className="text-[var(--text-primary)] font-bold">
+                        {attendanceRate !== null ? `${attendanceRate}%` : NOT_PROVIDED}
+                      </span>
                     </div>
-                  ))
+                    <div className={`flex items-center justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
+                      <span className="text-[var(--text-muted)] text-sm">{t("dashboard.attendanceRecords") || "Attendance Records"}</span>
+                      <span className="text-[var(--text-primary)] font-semibold">{totalSessions}</span>
+                    </div>
+                  </div>
                 ) : (
                   <div className="p-8 text-center text-[var(--text-muted)]">
-                    No recent attendance records
+                    No attendance records yet
                   </div>
                 )}
               </div>
@@ -418,19 +427,19 @@ function TeacherDashboardContent() {
               <div className="space-y-4">
                 <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
                   <span className={`text-white/80 ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.classesConducted") || "Classes Conducted"}</span>
-                  <span className="font-bold">96</span>
+                  <span className="font-bold">{stats.classesThisMonth ?? 0}</span>
                 </div>
                 <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
                   <span className={`text-white/80 ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.studentsTaught") || "Students Taught"}</span>
-                  <span className="font-bold">25</span>
+                  <span className="font-bold">{stats.totalStudents ?? 0}</span>
                 </div>
                 <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
                   <span className={`text-white/80 ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.avgAttendance") || "Avg. Attendance"}</span>
-                  <span className="font-bold">92%</span>
+                  <span className="font-bold">{attendanceRate !== null ? `${attendanceRate}%` : NOT_PROVIDED}</span>
                 </div>
                 <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-                  <span className={`text-white/80 ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.studentProgress") || "Student Progress"}</span>
-                  <span className="font-bold text-[#C9A84C]">+15%</span>
+                  <span className={`text-white/80 ${isRTL ? "arabic-text" : ""}`}>{t("dashboard.attendanceRecords") || "Attendance Records"}</span>
+                  <span className="font-bold text-[#C9A84C]">{totalSessions}</span>
                 </div>
               </div>
             </motion.div>

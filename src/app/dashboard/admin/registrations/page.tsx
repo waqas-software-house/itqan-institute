@@ -152,6 +152,8 @@ function RegistrationsContent() {
   const {
     data,
     total,
+    globalTotal,
+    stats,
     page,
     limit,
     search,
@@ -393,6 +395,25 @@ function RegistrationsContent() {
         description="Review student and teacher registrations with synchronized admission data"
       />
 
+      {stats && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          {[
+            { label: "Total Registrations", value: stats.total ?? globalTotal, color: "text-gray-900 dark:text-gray-100" },
+            { label: "Pending", value: stats.pending ?? 0, color: "text-amber-600" },
+            { label: "Approved", value: stats.approved ?? 0, color: "text-emerald-600" },
+            { label: "Rejected", value: stats.rejected ?? 0, color: "text-red-600" },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3"
+            >
+              <p className="text-xs text-gray-500 dark:text-gray-400">{item.label}</p>
+              <p className={`text-xl font-bold mt-0.5 ${item.color}`}>{item.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <AdminCard>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 mb-6">
           <div className="xl:col-span-2">
@@ -437,7 +458,7 @@ function RegistrationsContent() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Showing <span className="font-semibold text-gray-800 dark:text-gray-200">{data.length}</span> of{" "}
-            <span className="font-semibold text-gray-800 dark:text-gray-200">{total}</span> registrations
+            <span className="font-semibold text-gray-800 dark:text-gray-200">{total}</span> matching ({globalTotal} total)
           </p>
           <div className="flex items-center gap-2">
             <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
