@@ -49,9 +49,9 @@ export const metadata: Metadata = {
     siteName: "Al-Itqan Institute for Islamic & Arabic Studies",
     images: [
       {
-        url: "https://i.ibb.co/RGwjjCBj/logo-removebg-preview.png",
-        width: 1200,
-        height: 630,
+        url: "/logo.png",
+        width: 512,
+        height: 512,
         alt: "Al-Itqan Institute for Islamic & Arabic Studies"
       }
     ]
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Al-Itqan Institute for Islamic & Arabic Studies",
     description: "Al-Itqan Institute for Islamic & Arabic Studies is a premier online academy offering a structured learning path from foundational Qur'an recitation to advanced studies in Arabic, Fiqh, and Hadith sciences.",
-    images: ["https://i.ibb.co/RGwjjCBj/logo-removebg-preview.png"],
+    images: ["/logo.png"],
     creator: "@itqaninstitute",
     site: "@itqaninstitute"
   },

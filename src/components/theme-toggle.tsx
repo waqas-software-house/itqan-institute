@@ -15,18 +15,17 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="w-10 h-10 rounded-full bg-[var(--primary-soft)] animate-pulse" />
+      <div className="w-9 h-9 rounded-full bg-white/90 border border-[#C9A84C]/35" />
     );
   }
 
   const currentTheme = theme || resolvedTheme;
 
   const cycleTheme = () => {
-    // next-themes treats "dark" specially, so we need to handle theme cycling carefully
-    const nextTheme = currentTheme === "green" 
-      ? "light" 
-      : currentTheme === "light" 
-        ? "dark" 
+    const nextTheme = currentTheme === "green"
+      ? "light"
+      : currentTheme === "light"
+        ? "dark"
         : "green";
     setTheme(nextTheme);
   };
@@ -34,13 +33,13 @@ export function ThemeToggle() {
   const getIcon = () => {
     switch (currentTheme) {
       case "green":
-        return <Leaf className="w-5 h-5 text-[#1A7A4A]" />;
+        return <Leaf className="w-4 h-4 text-[#0D4D2F]" />;
       case "light":
-        return <Sun className="w-5 h-5 text-[#F59E0B]" />;
+        return <Sun className="w-4 h-4 text-[#9C7A27]" />;
       case "dark":
-        return <Moon className="w-5 h-5 text-[#C9A84C]" />;
+        return <Moon className="w-4 h-4 text-[#0D4D2F]" />;
       default:
-        return <Leaf className="w-5 h-5 text-[#1A7A4A]" />;
+        return <Leaf className="w-4 h-4 text-[#0D4D2F]" />;
     }
   };
 
@@ -60,10 +59,11 @@ export function ThemeToggle() {
   return (
     <motion.button
       onClick={cycleTheme}
-      className="relative flex items-center justify-center w-10 h-10 rounded-full bg-card border border-[var(--border)] shadow-sm hover:shadow-md transition-all duration-300"
+      className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white hover:bg-[#F3FAF6] border border-[#0D4D2F]/20 hover:border-[#C9A84C] shadow-sm transition-all duration-200"
       whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
+      whileTap={{ scale: 0.94 }}
       title={`Theme: ${getLabel()}`}
+      aria-label={`Switch theme (current: ${getLabel()})`}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -71,7 +71,7 @@ export function ThemeToggle() {
           initial={{ opacity: 0, rotate: -90 }}
           animate={{ opacity: 1, rotate: 0 }}
           exit={{ opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.18 }}
         >
           {getIcon()}
         </motion.div>

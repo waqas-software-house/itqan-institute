@@ -1,14 +1,19 @@
-// Admin Design System - Consistent styling for all admin pages
+// Admin Design System - Calm Al-Itqan emerald-and-gold glass styling
 export const adminColors = {
   primary: {
-    DEFAULT: '#8B5CF6',
-    light: '#A78BFA',
-    dark: '#7C3AED',
-    50: '#F5F3FF',
-    100: '#EDE9FE',
-    500: '#8B5CF6',
-    600: '#7C3AED',
-    700: '#6D28D9',
+    DEFAULT: '#0D4D2F',
+    light: '#1A7A4A',
+    dark: '#07311E',
+    50: '#F4F9F6',
+    100: '#E2F1E9',
+    500: '#146941',
+    600: '#0D4D2F',
+    700: '#093822',
+  },
+  gold: {
+    DEFAULT: '#C9A84C',
+    light: '#F3E3AD',
+    dark: '#9C7A27',
   },
   success: {
     DEFAULT: '#10B981',
@@ -18,30 +23,30 @@ export const adminColors = {
     100: '#D1FAE5',
   },
   warning: {
-    DEFAULT: '#F59E0B',
+    DEFAULT: '#D97706',
     light: '#FBBF24',
-    dark: '#D97706',
+    dark: '#B45309',
     50: '#FFFBEB',
     100: '#FEF3C7',
   },
   error: {
-    DEFAULT: '#EF4444',
+    DEFAULT: '#DC2626',
     light: '#F87171',
-    dark: '#DC2626',
+    dark: '#B91C1C',
     50: '#FEF2F2',
     100: '#FEE2E2',
   },
   gray: {
-    50: '#F9FAFB',
-    100: '#F3F4F6',
-    200: '#E5E7EB',
-    300: '#D1D5DB',
-    400: '#9CA3AF',
-    500: '#6B7280',
-    600: '#4B5563',
-    700: '#374151',
-    800: '#1F2937',
-    900: '#111827',
+    50: '#F4F9F6',
+    100: '#EAF2EE',
+    200: '#D6E4DC',
+    300: '#BDD0C6',
+    400: '#8CA397',
+    500: '#527060',
+    600: '#355846',
+    700: '#214231',
+    800: '#0F2E20',
+    900: '#071D13',
   },
 };
 
@@ -72,10 +77,10 @@ export const adminTypography = {
 };
 
 export const adminShadows = {
-  sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-  md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-  lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-  xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+  sm: '0 1px 2px 0 rgba(7, 49, 30, 0.06)',
+  md: '0 6px 16px -4px rgba(7, 49, 30, 0.08), 0 2px 4px -1px rgba(7, 49, 30, 0.04)',
+  lg: '0 14px 28px -6px rgba(7, 49, 30, 0.12), 0 4px 10px -2px rgba(7, 49, 30, 0.05)',
+  xl: '0 22px 40px -10px rgba(7, 49, 30, 0.18), 0 10px 14px -6px rgba(7, 49, 30, 0.08)',
 };
 
 export const adminTransitions = {
@@ -84,47 +89,47 @@ export const adminTransitions = {
   slow: '300ms ease-in-out',
 };
 
-// Tailwind classes for common patterns
+// Tailwind classes for calm, high-readability frosted emerald-and-gold glass patterns
 export const adminClasses = {
-  card: 'bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm',
-  cardHeader: 'px-6 py-4 border-b border-gray-200 dark:border-gray-700',
+  card: 'bg-white/95 dark:bg-[#0C241A]/90 backdrop-blur-md rounded-2xl border border-[#0D4D2F]/15 dark:border-[#C9A84C]/25 shadow-sm',
+  cardHeader: 'px-6 py-4 border-b border-[#0D4D2F]/10 dark:border-[#C9A84C]/20',
   cardBody: 'p-6',
-  cardFooter: 'px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 rounded-b-xl',
+  cardFooter: 'px-6 py-4 border-t border-[#0D4D2F]/10 dark:border-[#C9A84C]/20 bg-[#F4F9F6]/80 dark:bg-[#071B12]/60 rounded-b-2xl',
   
   button: {
-    primary: 'px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2',
-    secondary: 'px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg font-medium transition-colors',
-    danger: 'px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors',
-    ghost: 'px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg font-medium transition-colors',
+    primary: 'px-4 py-2 bg-[#0D4D2F] hover:bg-[#146941] text-white rounded-xl font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0D4D2F]/35 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-[#DFC260]/45 dark:focus:ring-offset-[#0C241A]',
+    secondary: 'px-4 py-2 bg-white/95 dark:bg-[#0F2E21]/90 border border-[#0D4D2F]/20 dark:border-[#C9A84C]/30 text-[#0D3521] dark:text-[#E8F1EC] hover:bg-[#F4F9F6] dark:hover:bg-[#153D2C] rounded-xl font-medium transition-colors',
+    danger: 'px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/40 focus:ring-offset-2',
+    ghost: 'px-4 py-2 text-[#28523D] dark:text-[#C8D9CF] hover:bg-[#0D4D2F]/10 dark:hover:bg-white/10 rounded-xl font-medium transition-colors',
   },
   
-  input: 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors',
-  select: 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 transition-colors',
+  input: 'w-full px-4 py-2 border border-[#0D4D2F]/20 dark:border-[#C9A84C]/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D4D2F]/25 focus:border-[#C9A84C] bg-white/95 dark:bg-[#092117]/95 text-[#0D3521] dark:text-[#F4F9F6] placeholder:text-[#527060]/70 dark:placeholder:text-[#8FA89A]/70 transition-colors',
+  select: 'w-full px-4 py-2 border border-[#0D4D2F]/20 dark:border-[#C9A84C]/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D4D2F]/25 focus:border-[#C9A84C] bg-white/95 dark:bg-[#092117]/95 text-[#0D3521] dark:text-[#F4F9F6] transition-colors',
   
   table: {
-    container: 'overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700',
+    container: 'overflow-x-auto rounded-2xl border border-[#0D4D2F]/15 dark:border-[#C9A84C]/25 bg-white/95 dark:bg-[#0C241A]/90 backdrop-blur-md shadow-sm',
     table: 'w-full text-left border-collapse',
-    thead: 'bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700',
-    th: 'px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider',
-    tbody: 'divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800',
-    td: 'px-6 py-4 text-sm text-gray-900 dark:text-gray-100',
-    tr: 'hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors',
+    thead: 'bg-[#F4F9F6]/90 dark:bg-[#071C13]/85 border-b border-[#0D4D2F]/15 dark:border-[#C9A84C]/20',
+    th: 'px-6 py-3.5 text-xs font-semibold text-[#355846] dark:text-[#C8D9CF] uppercase tracking-wider',
+    tbody: 'divide-y divide-[#0D4D2F]/10 dark:divide-[#C9A84C]/15 bg-white/85 dark:bg-transparent',
+    td: 'px-6 py-4 text-sm text-[#0D3521] dark:text-[#F4F9F6] tabular-nums',
+    tr: 'hover:bg-[#F4F9F6]/80 dark:hover:bg-[#133828]/55 transition-colors',
   },
   
   badge: {
-    default: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-    success: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-    warning: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-    error: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-    primary: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
+    default: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAF2EE] text-[#28523D] dark:bg-[#163829] dark:text-[#C8D9CF]',
+    success: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    warning: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    error: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+    primary: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E2F1E9] text-[#0D4D2F] border border-[#0D4D2F]/15 dark:bg-[#C9A84C]/20 dark:text-[#F3E3AD] dark:border-[#C9A84C]/30',
   },
   
   modal: {
-    overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4',
-    container: 'bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-hidden',
-    header: 'px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between',
+    overlay: 'fixed inset-0 bg-[#051B11]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4',
+    container: 'bg-white/95 dark:bg-[#0C241A]/95 backdrop-blur-xl rounded-2xl border border-[#0D4D2F]/15 dark:border-[#C9A84C]/25 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden',
+    header: 'px-6 py-4 border-b border-[#0D4D2F]/10 dark:border-[#C9A84C]/20 flex items-center justify-between',
     body: 'px-6 py-4 overflow-y-auto',
-    footer: 'px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 flex justify-end gap-3',
+    footer: 'px-6 py-4 border-t border-[#0D4D2F]/10 dark:border-[#C9A84C]/20 bg-[#F4F9F6]/85 dark:bg-[#071B12]/70 flex justify-end gap-3',
   },
 };
 
@@ -133,8 +138,8 @@ export const statusColors: Record<string, string> = {
   default: adminClasses.badge.default,
   active: adminClasses.badge.success,
   pending: adminClasses.badge.warning,
-  under_review: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
-  deferred: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
+  under_review: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/35 dark:text-sky-300',
+  deferred: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F7EED3] text-[#7A5E14] dark:bg-[#C9A84C]/20 dark:text-[#F3E3AD]',
   inactive: adminClasses.badge.default,
   suspended: adminClasses.badge.error,
   rejected: adminClasses.badge.error,

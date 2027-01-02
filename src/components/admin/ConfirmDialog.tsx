@@ -36,14 +36,14 @@ export function ConfirmDialog({
     },
     warning: {
       icon: AlertTriangle,
-      iconBg: 'bg-yellow-100 dark:bg-yellow-900/30',
-      iconColor: 'text-yellow-600 dark:text-yellow-400',
-      button: adminClasses.button.primary.replace('bg-violet-600', 'bg-yellow-600 hover:bg-yellow-700')
+      iconBg: 'bg-amber-100 dark:bg-amber-900/35',
+      iconColor: 'text-amber-700 dark:text-amber-300',
+      button: 'px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:ring-offset-2'
     },
     info: {
       icon: AlertTriangle,
-      iconBg: 'bg-blue-100 dark:bg-blue-900/30',
-      iconColor: 'text-blue-600 dark:text-blue-400',
+      iconBg: 'bg-[#E2F1E9] dark:bg-[#143D2C]',
+      iconColor: 'text-[#0D4D2F] dark:text-[#F3E3AD]',
       button: adminClasses.button.primary
     }
   };
@@ -59,7 +59,7 @@ export function ConfirmDialog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-[#051B11]/60 backdrop-blur-sm z-50"
             onClick={onClose}
           />
           <motion.div
@@ -68,30 +68,31 @@ export function ConfirmDialog({
             exit={{ opacity: 0, scale: 0.95 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
           >
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div className="bg-white/95 dark:bg-[#0C241A]/95 backdrop-blur-xl rounded-2xl border border-[#0D4D2F]/15 dark:border-[#C9A84C]/25 shadow-2xl max-w-md w-full overflow-hidden">
               <div className="p-6">
                 <div className="flex items-start gap-4">
                   <div className={`p-3 rounded-full ${style.iconBg}`}>
                     <Icon className={`w-6 h-6 ${style.iconColor}`} />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                    <h3 className="text-lg font-semibold text-[#0D3521] dark:text-[#F4F9F6] mb-2">
                       {title}
                     </h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-[#527060] dark:text-[#C8D9CF]">
                       {message}
                     </p>
                   </div>
                   <button
                     onClick={onClose}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                    aria-label="Close dialog"
+                    className="p-1 hover:bg-[#0D4D2F]/10 dark:hover:bg-white/10 rounded-lg transition-colors"
                   >
-                    <X className="w-5 h-5 text-gray-400" />
+                    <X className="w-5 h-5 text-[#527060] dark:text-[#8FA89A]" />
                   </button>
                 </div>
               </div>
 
-              <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 flex justify-end gap-3">
+              <div className="px-6 py-4 bg-[#F4F9F6]/85 dark:bg-[#071B12]/70 border-t border-[#0D4D2F]/10 dark:border-[#C9A84C]/20 flex justify-end gap-3">
                 <button
                   onClick={onClose}
                   disabled={isLoading}

@@ -142,7 +142,7 @@ export function ActionButtons({
           type="button"
           disabled={disabled}
           onClick={onEdit}
-          className={`${buttonClass} text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-900/20`}
+          className={`${buttonClass} text-[#0D4D2F] dark:text-[#DFC260] hover:bg-[#0D4D2F]/10 dark:hover:bg-[#C9A84C]/20`}
           title="Edit"
           aria-label="Edit"
         >

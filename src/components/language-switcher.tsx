@@ -46,53 +46,52 @@ export function LanguageSwitcher() {
     <div className="relative" ref={dropdownRef}>
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--gold)] transition-colors duration-200"
+        className="flex items-center gap-1.5 px-2.5 h-9 rounded-full bg-white hover:bg-[#F3FAF6] border border-[#0D4D2F]/20 hover:border-[#C9A84C] text-[#0D4D2F] shadow-sm transition-all duration-200"
         whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
+        whileTap={{ scale: 0.97 }}
         aria-label="Select language"
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
-        <Globe className="w-4 h-4 text-[var(--gold)]" />
-        <span className="text-sm font-medium" suppressHydrationWarning>{currentLang.flag}</span>
-        <span className="text-sm font-medium hidden sm:inline" suppressHydrationWarning>{currentLang.label}</span>
+        <Globe className="w-3.5 h-3.5 text-[#9C7A27] shrink-0" />
+        <span className="text-sm leading-none" suppressHydrationWarning>{currentLang.flag}</span>
+        <span className="text-xs font-bold tracking-wide text-[#0D4D2F] hidden sm:inline" suppressHydrationWarning>{currentLang.label}</span>
       </motion.button>
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.15 }}
-            className={`absolute ${isRTL ? "left-0" : "right-0"} top-full mt-2 w-40 bg-card border border-[var(--border)] rounded-lg shadow-lg overflow-hidden z-50`}
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={{ duration: 0.16 }}
+            className={`absolute ${isRTL ? "left-0" : "right-0"} top-full mt-2 w-40 bg-white/98 backdrop-blur-xl border border-[#C9A84C]/45 rounded-xl shadow-[0_20px_48px_-14px_rgba(13,77,47,0.38)] overflow-hidden z-50`}
             role="listbox"
             aria-label="Language options"
           >
-            <div className="p-1">
+            <div className="p-1.5">
               {languages.map((lang) => (
-                <motion.button
+                <button
                   key={lang.code}
                   onClick={() => handleLanguageChange(lang.code)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors duration-200 ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
                     language === lang.code
-                      ? "bg-[var(--primary)]/10 text-[var(--primary)]"
-                      : "text-[var(--text-primary)] hover:bg-[var(--primary)]/5"
+                      ? "bg-[#0D4D2F]/10 text-[#0D4D2F] font-semibold"
+                      : "text-[#28523D] hover:bg-[#0D4D2F]/5 hover:text-[#0D4D2F]"
                   }`}
-                  whileHover={{ x: isRTL ? -2 : 2 }}
                   role="option"
                   aria-selected={language === lang.code}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-lg" suppressHydrationWarning>{lang.flag}</span>
+                    <span className="text-base" suppressHydrationWarning>{lang.flag}</span>
                     <span className="font-medium">
-                      {lang.code === 'ur' ? 'اردو' : t(`languages.${lang.code}`)}
+                      {lang.code === "ur" ? "اردو" : t(`languages.${lang.code}`)}
                     </span>
                   </div>
                   {language === lang.code && (
-                    <Check className="w-4 h-4 text-[var(--primary)]" />
+                    <Check className="w-3.5 h-3.5 text-[#0D4D2F]" />
                   )}
-                </motion.button>
+                </button>
               ))}
             </div>
           </motion.div>

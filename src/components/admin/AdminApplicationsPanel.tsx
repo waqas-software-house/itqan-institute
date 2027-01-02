@@ -125,7 +125,7 @@ const STATUS_META: Record<
   deferred: {
     label: "Deferred",
     badgeClass:
-      "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800",
+      "bg-[#F7EED3] text-[#7A5E14] border-[#C9A84C]/35 dark:bg-[#C9A84C]/20 dark:text-[#F3E3AD] dark:border-[#C9A84C]/35",
     icon: Pause,
   },
 };
@@ -512,7 +512,7 @@ export function AdminApplicationsPanel({
           { label: "Under Review", value: globalStats.under_review, color: "text-sky-600" },
           { label: "Approved", value: globalStats.approved, color: "text-emerald-600" },
           { label: "Rejected", value: globalStats.rejected, color: "text-red-600" },
-          { label: "Deferred", value: globalStats.deferred, color: "text-indigo-600" },
+          { label: "Deferred", value: globalStats.deferred, color: "text-[#9C7A27] dark:text-[#DFC260]" },
         ].map((card) => (
           <div
             key={card.label}
@@ -686,7 +686,7 @@ export function AdminApplicationsPanel({
                           <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                               app.applicant_type === "student"
-                                ? "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300"
+                                ? "bg-[#E2F1E9] text-[#0D4D2F] dark:bg-[#C9A84C]/20 dark:text-[#F3E3AD]"
                                 : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
                             }`}
                           >

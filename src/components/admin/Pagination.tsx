@@ -84,12 +84,12 @@ export function Pagination({
               onClick={() => typeof page === 'number' && onPageChange(page)}
               disabled={page === '...'}
               className={`
-                min-w-[40px] h-10 px-3 rounded-lg text-sm font-medium transition-colors
+                min-w-[40px] h-10 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors
                 ${page === currentPage
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-[#0D4D2F] text-white shadow-sm'
                   : page === '...'
-                  ? 'cursor-default text-gray-400'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  ? 'cursor-default text-[#527060]/70 dark:text-[#8FA89A]/70'
+                  : 'text-[#28523D] dark:text-[#C8D9CF] hover:bg-[#0D4D2F]/10 dark:hover:bg-white/10'
                 }
               `}
             >

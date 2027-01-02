@@ -17,7 +17,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   }, [onComplete]);
 
   useEffect(() => {
-    const timer = setTimeout(handleComplete, 1500); // Reduced from 3500ms
+    const timer = setTimeout(handleComplete, 1400);
     return () => clearTimeout(timer);
   }, [handleComplete]);
 
@@ -27,88 +27,78 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden cursor-pointer"
+          transition={{ duration: 0.35, ease: "easeInOut" }}
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden cursor-pointer"
           style={{
-            background: "radial-gradient(ellipse at center, #0D4D2F 0%, #071410 100%)"
+            background: "radial-gradient(ellipse at 50% 42%, #1A7A4A 0%, #0D4D2F 58%, #072B1A 100%)"
           }}
-          onClick={handleComplete} // Allow click to skip
+          onClick={handleComplete}
         >
-          {/* Simplified Static Pattern - No Rotation */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
-            <svg width="400" height="400" viewBox="0 0 200 200">
-              <defs>
-                <pattern id="islamic-hex" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M20 0L40 10L40 30L20 40L0 30L0 10Z" fill="none" stroke="#C9A84C" strokeWidth="0.5" />
-                </pattern>
-              </defs>
-              <rect width="200" height="200" fill="url(#islamic-hex)" />
-            </svg>
-          </div>
+          {/* Subtle Architectural Grid */}
+          <div className="absolute inset-0 islamic-mesh-dark opacity-70 pointer-events-none" />
 
-          {/* Single Ring Animation */}
-          <motion.div
-            className="absolute w-[300px] h-[300px] rounded-full border-2 border-[#C9A84C]/30"
-            animate={{ scale: [1, 1.05, 1], opacity: [0.3, 0.5, 0.3] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          {/* Orbital Gold Rings */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] rounded-full border border-[#DFC260]/40 animate-rotate-slow"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute w-[320px] h-[320px] sm:w-[390px] sm:h-[390px] rounded-full border border-dashed border-[#F3E3AD]/25 animate-rotate-slow"
+            style={{ animationDirection: "reverse", animationDuration: "44s" }}
           />
 
-          {/* Central Content */}
-          <div className="relative z-10 flex flex-col items-center">
-            {/* Logo Container */}
+          {/* Central Pedestal */}
+          <div className="relative z-10 flex flex-col items-center px-6">
             <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
+              initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="relative mb-6"
-              style={{ position: 'relative', height: '120px', width: '120px' }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="mb-6 h-28 w-28 shrink-0 overflow-hidden rounded-full"
             >
-              <div className="absolute inset-0 rounded-full blur-xl bg-[#C9A84C]/20" />
-              <div
-                className="w-[120px] h-[120px] rounded-full flex items-center justify-center overflow-hidden border-2 border-[#C9A84C]"
-                style={{ position: 'relative' }}
-              >
-                <Image src="/logo.png" alt="Al-Itqan Institute" fill className="object-contain" priority />
-              </div>
+              <Image
+                src="/logo.png"
+                alt="Al-Itqan Institute"
+                width={224}
+                height={224}
+                className="h-full w-full object-cover"
+                priority
+              />
             </motion.div>
 
-            {/* Academy Name */}
             <motion.h1
-              initial={{ y: 10, opacity: 0 }}
+              initial={{ y: 12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-[#F5FDF8] text-xl md:text-2xl font-bold text-center font-brand mb-1"
+              transition={{ duration: 0.45, delay: 0.15 }}
+              className="text-white text-xl md:text-2xl font-semibold text-center font-brand mb-1"
             >
               *الإتقان للدراسات الإسلامية والعربية*
             </motion.h1>
 
             <motion.h2
-              initial={{ y: 10, opacity: 0 }}
+              initial={{ y: 12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="text-[#C9A84C] text-base md:text-lg font-brand text-center mb-4"
+              transition={{ duration: 0.45, delay: 0.25 }}
+              className="text-gold-gradient text-base md:text-lg font-brand text-center mb-5"
             >
               Al-Itqan Institute
             </motion.h2>
 
-            {/* Loading Dots */}
-            <motion.div className="flex gap-1.5">
-              {[0, 1, 2].map((index) => (
-                <motion.div
-                  key={index}
-                  className="w-1.5 h-1.5 rounded-full bg-[#C9A84C]"
-                  animate={{ opacity: [0.3, 1, 0.3] }}
-                  transition={{ duration: 0.8, repeat: Infinity, delay: index * 0.15 }}
-                />
-              ))}
-            </motion.div>
+            {/* Minimal Progress Hairline */}
+            <div className="w-32 h-px bg-white/20 overflow-hidden rounded-full">
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: "0%" }}
+                transition={{ duration: 1.2, ease: "easeInOut" }}
+                className="h-full w-full bg-gradient-to-r from-transparent via-[#DFC260] to-[#F3E3AD]"
+              />
+            </div>
 
-            {/* Click to skip hint */}
             <motion.p
               initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
-              transition={{ delay: 1 }}
-              className="absolute bottom-8 text-white/50 text-xs"
+              animate={{ opacity: 0.7 }}
+              transition={{ delay: 0.6 }}
+              className="mt-6 text-[#F3E3AD]/80 text-xs tracking-wide"
             >
               Click to skip
             </motion.p>

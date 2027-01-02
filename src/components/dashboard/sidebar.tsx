@@ -101,26 +101,28 @@ export function DashboardSidebar({ userType }: { userType: "admin" | "student" |
         initial={{ x: isRTL ? 100 : -100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.3 }}
-        className={`fixed top-0 h-full w-64 bg-[var(--primary-dark)] text-white z-40 flex flex-col ${
-          isRTL ? "right-0" : "left-0"
+        className={`fixed top-0 h-full w-64 bg-[#0B3D26]/95 backdrop-blur-xl text-white z-40 flex flex-col shadow-[4px_0_24px_rgba(4,25,16,0.2)] ${
+          isRTL ? "right-0 border-l border-[#C9A84C]/25" : "left-0 border-r border-[#C9A84C]/25"
         } ${
           isMobileMenuOpen ? "translate-x-0" : isRTL ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0"
         } transition-transform duration-300`}
       >
         {/* Logo */}
-        <div className="p-6 border-b border-white/10">
-          <Link href="/" className={`flex items-center gap-3 ${isRTL ? "flex-row-reverse" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
-            <div className="relative w-10 h-10">
+        <div className="p-6 border-b border-[#C9A84C]/20">
+          <Link href="/" className={`flex items-center gap-3 group ${isRTL ? "flex-row-reverse" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full">
               <Image
                 src="/logo.png"
                 alt="Al-Itqan Institute"
-                fill
-                className="object-contain rounded-full"
+                width={96}
+                height={96}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                priority
               />
             </div>
             <div>
-              <h1 className="font-brand font-bold text-sm">Al-Itqan Institute</h1>
-              <p className="text-white/60 text-xs capitalize">{userType} {t("sidebar.panel") || "Panel"}</p>
+              <h1 className="font-brand font-bold text-sm text-[#F7F4EB]">Al-Itqan Institute</h1>
+              <p className="text-[#DFC260]/85 text-xs capitalize">{userType} {t("sidebar.panel") || "Panel"}</p>
             </div>
           </Link>
         </div>
@@ -134,13 +136,13 @@ export function DashboardSidebar({ userType }: { userType: "admin" | "student" |
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isRTL ? "flex-row-reverse" : ""} ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-[#DFC260]/60 ${isRTL ? "flex-row-reverse" : ""} ${
                   isActive
-                    ? "bg-[#C9A84C] text-[var(--primary-dark)] font-semibold"
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                    ? "bg-gradient-to-r from-[#DFC260] to-[#C9A84C] text-[#0B2E1D] font-semibold shadow-sm"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <item.icon className="w-5 h-5" />
+                <item.icon className="w-5 h-5 shrink-0" />
                 <span className={isRTL ? "arabic-text" : ""}>{t(item.labelKey) || item.label}</span>
               </Link>
             );
@@ -148,12 +150,12 @@ export function DashboardSidebar({ userType }: { userType: "admin" | "student" |
         </nav>
 
         {/* Logout */}
-        <div className="p-4 border-t border-white/10">
+        <div className="p-4 border-t border-[#C9A84C]/20">
           <button 
             onClick={handleLogout}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-all w-full ${isRTL ? "flex-row-reverse" : ""}`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-white/80 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-[#DFC260]/60 transition-all w-full ${isRTL ? "flex-row-reverse" : ""}`}
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-5 h-5 shrink-0" />
             <span className={isRTL ? "arabic-text" : ""}>{t("sidebar.logout") || "Logout"}</span>
           </button>
         </div>

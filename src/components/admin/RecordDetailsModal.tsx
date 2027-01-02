@@ -290,7 +290,7 @@ export function RecordDetailsModal({
             <div
               className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 overflow-hidden flex items-center justify-center border-2 ${
                 isStudent
-                  ? "bg-violet-100 border-violet-200 dark:bg-violet-900/30 dark:border-violet-800"
+                  ? "bg-[#E2F1E9] border-[#0D4D2F]/20 dark:bg-[#C9A84C]/20 dark:border-[#C9A84C]/30"
                   : "bg-emerald-100 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
               }`}
             >
@@ -302,7 +302,7 @@ export function RecordDetailsModal({
                   className="w-full h-full object-cover"
                 />
               ) : isStudent ? (
-                <User className="w-7 h-7 text-violet-600 dark:text-violet-400" />
+                <User className="w-7 h-7 text-[#0D4D2F] dark:text-[#F3E3AD]" />
               ) : (
                 <GraduationCap className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
               )}
@@ -316,7 +316,7 @@ export function RecordDetailsModal({
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                     isStudent
-                      ? "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300"
+                      ? "bg-[#E2F1E9] text-[#0D4D2F] dark:bg-[#C9A84C]/20 dark:text-[#F3E3AD]"
                       : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
                   }`}
                 >
@@ -344,7 +344,7 @@ export function RecordDetailsModal({
 
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">
                 Admission #:{" "}
-                <span className="font-semibold text-violet-700 dark:text-violet-300">
+                <span className="font-semibold text-[#0D4D2F] dark:text-[#F3E3AD]">
                   {displayValue(record.admissionNumber)}
                 </span>
               </p>
@@ -365,7 +365,7 @@ export function RecordDetailsModal({
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {loadingDetails && (
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-600" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0D4D2F] dark:text-[#DFC260]" />
               Synchronizing latest admission details...
             </div>
           )}
@@ -655,7 +655,7 @@ export function RecordDetailsModal({
                           href={file.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-400 hover:underline w-fit"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D4D2F] dark:text-[#F3E3AD] hover:underline w-fit"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           Open {file.kind} (expires in {file.expiresInSeconds}s)
@@ -699,7 +699,7 @@ export function RecordDetailsModal({
                       value={adminNotesValue ?? ""}
                       onChange={(e) => onAdminNotesChange(e.target.value)}
                       placeholder="Add verification notes, interview feedback, or decision rationale..."
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:outline-none focus:ring-2 focus:ring-[#0D4D2F]/25 focus:border-[#C9A84C]"
                     />
                   </>
                 ) : (
@@ -725,7 +725,7 @@ export function RecordDetailsModal({
                 type="button"
                 disabled={processing}
                 onClick={onEdit}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-violet-300 dark:border-violet-700 text-violet-700 dark:text-violet-300 bg-white dark:bg-gray-900 hover:bg-violet-50 dark:hover:bg-violet-900/30 text-xs font-semibold transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#0D4D2F]/25 dark:border-[#C9A84C]/35 text-[#0D4D2F] dark:text-[#F3E3AD] bg-white dark:bg-gray-900 hover:bg-[#E2F1E9]/60 dark:hover:bg-[#C9A84C]/15 text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 Edit
@@ -761,7 +761,7 @@ export function RecordDetailsModal({
                 type="button"
                 disabled={processing}
                 onClick={onDefer}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-indigo-300 dark:border-indigo-800 text-indigo-800 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 hover:bg-indigo-100 text-xs font-semibold transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#C9A84C]/45 dark:border-[#C9A84C]/40 text-[#7A5E14] dark:text-[#F3E3AD] bg-[#F7EED3]/70 dark:bg-[#C9A84C]/15 hover:bg-[#F7EED3] dark:hover:bg-[#C9A84C]/25 text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 <Pause className="w-3.5 h-3.5" />
                 Defer
@@ -916,7 +916,7 @@ function FileActionButton({
       type="button"
       disabled={loading || disabled}
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-xs font-semibold text-[#0D4D2F] dark:text-[#F3E3AD] hover:bg-[#E2F1E9]/60 dark:hover:bg-[#C9A84C]/15 transition-colors disabled:opacity-50"
     >
       {loading ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />

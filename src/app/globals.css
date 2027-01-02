@@ -16,250 +16,373 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --primary: #1A7A4A;
-  --primary-dark: #0D4D2F;
-  --primary-light: #27A862;
-  --primary-soft: #D6EEE1;
-  --gold: #C9A84C;
-  --gold-light: #FDF6E3;
-  --gold-dark: #A0803D;
-  --background: #FFFFFF;
-  --background-green: #F5FDF8;
-  --background-card: #FFFFFF;
-  --text-primary: #0D1F15;
-  --text-secondary: #4A6B58;
-  --text-muted: #6B8A75;
-  --border: #D0DDD6;
-  --border-light: #E8F0EA;
-}
-
-/* Green Islamic theme - explicit for next-themes */
+/* Default Al-Itqan Emerald Green, Ivory White & Gold theme (faithful to brand design) */
+:root,
 [data-theme="green"] {
-  --primary: #1A7A4A;
-  --primary-dark: #0D4D2F;
-  --primary-light: #27A862;
-  --primary-soft: #D6EEE1;
+  --primary: #0D4D2F;
+  --primary-dark: #07311E;
+  --primary-light: #1A7A4A;
+  --primary-soft: rgba(13, 77, 47, 0.1);
   --gold: #C9A84C;
-  --gold-light: #FDF6E3;
-  --gold-dark: #A0803D;
-  --background: #FFFFFF;
-  --background-green: #F5FDF8;
+  --gold-classic: #C9A84C;
+  --gold-light: #F3E3AD;
+  --gold-dark: #9C7A27;
+  --background: #F4F9F6;
+  --background-green: #E9F3ED;
   --background-card: #FFFFFF;
-  --text-primary: #0D1F15;
-  --text-secondary: #4A6B58;
-  --text-muted: #6B8A75;
-  --border: #D0DDD6;
-  --border-light: #E8F0EA;
+  --background-elevated: #FFFFFF;
+  --text-primary: #0D3521;
+  --text-secondary: #28523D;
+  --text-muted: #527060;
+  --border: rgba(13, 77, 47, 0.14);
+  --border-light: rgba(201, 168, 76, 0.28);
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(201, 168, 76, 0.34);
+  --spotlight: rgba(201, 168, 76, 0.14);
+  --emerald-glow: rgba(26, 122, 74, 0.18);
+  color-scheme: light;
 }
 
-/* Dark theme */
+/* Deep Emerald Night & Gold theme (when user selects dark mode) */
 [data-theme="dark"] {
-  --primary: #1A7A4A;
-  --primary-dark: #0D4D2F;
-  --primary-light: #27A862;
-  --primary-soft: #1A4A35;
-  --gold: #C9A84C;
-  --gold-light: #2D5A45;
-  --gold-dark: #A0803D;
-  --background: #071410;
-  --background-green: #0D1F15;
-  --background-card: #0D4D2F;
-  --text-primary: #F5FDF8;
-  --text-secondary: #A8C9B5;
-  --text-muted: #6B8A75;
-  --border: #1A4A35;
-  --border-light: #2D5A45;
+  --primary: #259A62;
+  --primary-dark: #041910;
+  --primary-light: #38C480;
+  --primary-soft: rgba(37, 154, 98, 0.18);
+  --gold: #DFBD58;
+  --gold-classic: #C9A84C;
+  --gold-light: #F8ECC2;
+  --gold-dark: #9E7B26;
+  --background: #061A12;
+  --background-green: #092419;
+  --background-card: rgba(12, 36, 26, 0.88);
+  --background-elevated: #103023;
+  --text-primary: #F7F4EB;
+  --text-secondary: #C8D9CF;
+  --text-muted: #8FA89A;
+  --border: rgba(223, 189, 88, 0.22);
+  --border-light: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(10, 32, 23, 0.82);
+  --glass-border: rgba(223, 189, 88, 0.28);
+  --spotlight: rgba(223, 189, 88, 0.14);
+  --emerald-glow: rgba(37, 154, 98, 0.22);
+  color-scheme: dark;
 }
 
-/* Light theme - non-Islamic colors */
+/* Bright Light Ivory & Gold theme */
 [data-theme="light"] {
-  --primary: #2563EB;
-  --primary-dark: #1D4ED8;
-  --primary-light: #3B82F6;
-  --primary-soft: #DBEAFE;
-  --gold: #F59E0B;
-  --gold-light: #FEF3C7;
-  --gold-dark: #D97706;
-  --background: #FFFFFF;
-  --background-green: #F8FAFC;
+  --primary: #146941;
+  --primary-dark: #0A3822;
+  --primary-light: #1F8A56;
+  --primary-soft: rgba(20, 105, 65, 0.1);
+  --gold: #B8922E;
+  --gold-classic: #9C7A27;
+  --gold-light: #FAF2DC;
+  --gold-dark: #82621A;
+  --background: #FAF8F2;
+  --background-green: #F1EFE6;
   --background-card: #FFFFFF;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --border: #E2E8F0;
-  --border-light: #F1F5F9;
+  --background-elevated: #FFFFFF;
+  --text-primary: #0F2A1D;
+  --text-secondary: #325243;
+  --text-muted: #5B7266;
+  --border: rgba(184, 146, 46, 0.26);
+  --border-light: rgba(15, 42, 29, 0.08);
+  --glass-bg: rgba(255, 253, 247, 0.94);
+  --glass-border: rgba(184, 146, 46, 0.3);
+  --spotlight: rgba(184, 146, 46, 0.12);
+  --emerald-glow: rgba(20, 105, 65, 0.12);
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
 }
 
 body {
-  font-family: Cinzel, "Cormorant Garamond", Georgia, serif;
-  background-color: var(--background-green);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--background);
   color: var(--text-primary);
-  line-height: 1.6;
+  line-height: 1.65;
   min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Elegant serif headings matching original brand aesthetic */
+h1, h2, h3, .font-display {
+  font-family: "Cormorant Garamond", Cinzel, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  text-wrap: balance;
+}
+
+/* Refined emerald-gold scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(13, 77, 47, 0.38);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 168, 76, 0.72);
 }
 
 /* Arabic font styling - Noto Naskh Arabic, Amiri, Traditional Arabic */
-:lang(ar) {
-  font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
-  line-height: 2.0;
-}
-
+:lang(ar),
 :lang(ar) * {
   font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
   line-height: 2.0;
 }
 
 /* Urdu font styling - Jameel Noori Nastaleeq */
-:lang(ur) {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
-  line-height: 2.2;
-}
-
+:lang(ur),
 :lang(ur) * {
   font-family: "Jameel Noori Nastaleeq", serif !important;
   line-height: 2.2;
 }
 
-/* Arabic font for RTL direction - uses Noto Naskh Arabic */
 html[lang="ar"] [dir="rtl"],
-html[lang="ar"][dir="rtl"] {
-  font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
-}
-
+html[lang="ar"][dir="rtl"],
 html[lang="ar"] [dir="rtl"] * {
   font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
   line-height: 2.0;
 }
 
-/* Urdu font for RTL direction - uses Jameel Noori Nastaleeq */
 html[lang="ur"] [dir="rtl"],
-html[lang="ur"][dir="rtl"] {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
-}
-
+html[lang="ur"][dir="rtl"],
 html[lang="ur"] [dir="rtl"] * {
   font-family: "Jameel Noori Nastaleeq", serif !important;
   line-height: 2.2;
 }
 
-/* Specific text elements for Arabic */
-:lang(ar) h1,
-:lang(ar) h2,
-:lang(ar) h3,
-:lang(ar) h4,
-:lang(ar) h5,
-:lang(ar) h6,
-:lang(ar) p,
-:lang(ar) span,
-:lang(ar) a,
-:lang(ar) li,
-:lang(ar) div,
-:lang(ar) button,
-:lang(ar) label,
-:lang(ar) input,
-:lang(ar) textarea {
+:lang(ar) h1, :lang(ar) h2, :lang(ar) h3, :lang(ar) h4, :lang(ar) h5, :lang(ar) h6,
+:lang(ar) p, :lang(ar) span, :lang(ar) a, :lang(ar) li, :lang(ar) div,
+:lang(ar) button, :lang(ar) label, :lang(ar) input, :lang(ar) textarea {
   font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
 }
 
-/* Specific text elements for Urdu */
-:lang(ur) h1,
-:lang(ur) h2,
-:lang(ur) h3,
-:lang(ur) h4,
-:lang(ur) h5,
-:lang(ur) h6,
-:lang(ur) p,
-:lang(ur) span,
-:lang(ur) a,
-:lang(ur) li,
-:lang(ur) div,
-:lang(ur) button,
-:lang(ur) label,
-:lang(ur) input,
-:lang(ur) textarea {
+:lang(ur) h1, :lang(ur) h2, :lang(ur) h3, :lang(ur) h4, :lang(ur) h5, :lang(ur) h6,
+:lang(ur) p, :lang(ur) span, :lang(ur) a, :lang(ur) li, :lang(ur) div,
+:lang(ur) button, :lang(ur) label, :lang(ur) input, :lang(ur) textarea {
   font-family: "Jameel Noori Nastaleeq", serif !important;
 }
 
-/* Utility classes for Arabic text */
 .arabic-text {
   font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
   line-height: 2.0;
 }
 
-/* Utility classes for Urdu text */
 .urdu-text {
   font-family: "Jameel Noori Nastaleeq", serif !important;
   line-height: 2.2;
 }
 
-/* English Display Fonts as per PRD */
 .font-display {
-  font-family: Cinzel, "Cormorant Garamond", Georgia, serif;
-  font-weight: 600;
+  font-family: "Cormorant Garamond", Cinzel, "Palatino Linotype", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-/* Override font-display for Arabic */
-html[lang="ar"] .font-display {
+html[lang="ar"] .font-display,
+html[lang="ar"] .font-brand {
   font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
 }
 
-/* Override font-display for Urdu */
-html[lang="ur"] .font-display {
+html[lang="ur"] .font-display,
+html[lang="ur"] .font-brand {
   font-family: "Jameel Noori Nastaleeq", serif !important;
 }
 
 .font-brand {
   font-family: Cinzel, "Cormorant Garamond", Georgia, serif;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
-/* Override font-brand for Arabic */
-html[lang="ar"] .font-brand {
-  font-family: "Noto Naskh Arabic", Amiri, "Traditional Arabic", serif !important;
+/* =====================================================================
+   Emerald, Ivory & Gold Glass & 3D Depth Utilities
+   ===================================================================== */
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 18px 46px -22px rgba(13, 77, 47, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
-/* Override font-brand for Urdu */
-html[lang="ur"] .font-brand {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+[data-theme="dark"] .glass-panel {
+  box-shadow: 0 22px 54px -22px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Rich Emerald Green & Gold glass surface (high-contrast for light/cream text) */
+.glass-gold {
+  background: linear-gradient(
+    145deg,
+    rgba(13, 77, 47, 0.96) 0%,
+    rgba(20, 105, 65, 0.92) 52%,
+    rgba(9, 54, 33, 0.97) 100%
+  );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(201, 168, 76, 0.42);
+  box-shadow:
+    0 28px 65px -24px rgba(7, 42, 25, 0.65),
+    0 0 36px -18px rgba(201, 168, 76, 0.35),
+    inset 0 1px 0 rgba(243, 227, 173, 0.28);
+}
+
+/* Luminous white-mint Admission Notice glass arch (faithful to screenshot) */
+.glass-notice {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(244, 251, 247, 0.96) 55%,
+    rgba(232, 246, 238, 0.96) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid rgba(201, 168, 76, 0.48);
+  box-shadow:
+    0 32px 70px -18px rgba(5, 36, 21, 0.55),
+    0 0 44px -10px rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(201, 168, 76, 0.72) 50%, transparent 100%);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(135deg, #F6E5A6 0%, #C9A84C 52%, #A67E22 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-emerald-gold {
+  background: linear-gradient(135deg, #0D4D2F 0%, #1A7A4A 65%, #9C7A27 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.perspective-stage {
+  perspective: 1400px;
+  perspective-origin: center center;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Subtle reflective sweep for cinematic cards & CTAs */
+.cinematic-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.cinematic-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 250, 224, 0.24) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.cinematic-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+/* Subtle Islamic geometric mesh backdrop on emerald surfaces */
+.islamic-mesh-dark {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.1), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(47, 181, 114, 0.14), transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23E5C96B' stroke-opacity='0.09' stroke-width='0.7'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Cpath d='M40 12L68 40L40 68L12 40Z'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, 80px 80px;
+}
+
+/* Subtle Islamic geometric pattern on light emerald-ivory sections */
+.islamic-mesh-light {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(201, 168, 76, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(26, 122, 74, 0.08), transparent 45%),
+    url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230D4D2F' stroke-opacity='0.045' stroke-width='0.8'%3E%3Cpath d='M42 0L84 42L42 84L0 42Z'/%3E%3Cpath d='M42 14L70 42L42 70L14 42Z'/%3E%3Ccircle cx='42' cy='42' r='8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, 84px 84px;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
-  color: var(--primary-dark);
-  font-weight: 600;
+  background: linear-gradient(135deg, #DFC260 0%, #C9A84C 48%, #A67E22 100%);
+  color: #0B2E1D;
+  font-weight: 700;
   padding: 0.75rem 1.5rem;
-  border-radius: 1rem;
-  transition: all 300ms ease;
-  border: none;
+  border-radius: 0.875rem;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease, filter 200ms ease;
+  border: 1px solid rgba(243, 227, 173, 0.55);
+  box-shadow: 0 12px 28px -10px rgba(201, 168, 76, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.38);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -10px rgba(201, 168, 76, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  filter: brightness(1.03);
 }
 
 .btn-secondary {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: white;
+  background: linear-gradient(135deg, #1A7A4A 0%, #0D4D2F 100%);
+  color: #FFFFFF;
   font-weight: 600;
   padding: 0.75rem 1.5rem;
-  border-radius: 1rem;
-  transition: all 300ms ease;
-  border: none;
+  border-radius: 0.875rem;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease, border-color 200ms ease;
+  border: 1px solid rgba(201, 168, 76, 0.4);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
 }
 
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(201, 168, 76, 0.8);
+  box-shadow: 0 16px 32px -12px rgba(13, 77, 47, 0.45);
+}
+
 .card-hover {
-  transition: all 300ms ease;
+  transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 350ms ease, border-color 350ms ease;
 }
 
 .card-hover:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 26px 50px -20px rgba(13, 77, 47, 0.32), 0 0 24px -10px rgba(201, 168, 76, 0.32);
+  border-color: rgba(201, 168, 76, 0.55);
 }
 
 @keyframes float {
@@ -267,37 +390,46 @@ html[lang="ur"] .font-brand {
   50% { transform: translateY(-10px); }
 }
 
+@keyframes rotate-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 @keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.4); }
-  50% { box-shadow: 0 0 0 20px rgba(201, 168, 76, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.38); }
+  50% { box-shadow: 0 0 0 18px rgba(201, 168, 76, 0); }
 }
 
 .animate-float {
-  animation: float 3s ease-in-out infinite;
+  animation: float 5s ease-in-out infinite;
+}
+
+.animate-rotate-slow {
+  animation: rotate-slow 32s linear infinite;
 }
 
 .animate-pulse-gold {
-  animation: pulse-gold 2s ease-in-out infinite;
+  animation: pulse-gold 2.6s ease-in-out infinite;
 }
 
 .level-beginner {
-  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
-  color: white;
+  background: linear-gradient(135deg, #1A7A4A 0%, #0D4D2F 100%);
+  color: #FFFFFF;
 }
 
 .level-intermediate {
-  background: linear-gradient(135deg, #EAB308 0%, #CA8A04 100%);
-  color: white;
+  background: linear-gradient(135deg, #D4AF37 0%, #9C7A27 100%);
+  color: #0B2E1D;
 }
 
 .level-advanced {
-  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
-  color: white;
+  background: linear-gradient(135deg, #C76A2B 0%, #8F3F14 100%);
+  color: #FFFFFF;
 }
 
 .level-specialized {
-  background: linear-gradient(135deg, #9333EA 0%, #7C3AED 100%);
-  color: white;
+  background: linear-gradient(135deg, #7C52B5 0%, #4E2C7E 100%);
+  color: #FFFFFF;
 }
 
 .category-quran {
@@ -306,22 +438,22 @@ html[lang="ur"] .font-brand {
 }
 
 .category-arabic {
-  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  background: linear-gradient(135deg, #2B6CB0 0%, #1E4E8C 100%);
   color: white;
 }
 
 .category-fiqh {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, #0D7A5C 0%, #064D3B 100%);
   color: white;
 }
 
 .category-sarf {
-  background: linear-gradient(135deg, #0891B2 0%, #0E7490 100%);
+  background: linear-gradient(135deg, #0E7490 0%, #155E75 100%);
   color: white;
 }
 
 .category-hadith {
-  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+  background: linear-gradient(135deg, #6B46C1 0%, #44337A 100%);
   color: white;
 }
 
@@ -333,9 +465,16 @@ html[lang="ur"] .font-brand {
   transform: scaleX(-1);
 }
 
+html[lang="ar"] *,
+html[lang="ur"] *,
+[dir="rtl"] .arabic-text,
+[dir="rtl"] .urdu-text {
+  letter-spacing: 0 !important;
+}
+
 ::selection {
-  background: var(--gold);
-  color: var(--primary-dark);
+  background: #C9A84C;
+  color: #0B2E1D;
 }
 
 :focus-visible {
@@ -343,9 +482,19 @@ html[lang="ur"] .font-brand {
   outline-offset: 2px;
 }
 
+/* Tabular numerals for counters and prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
