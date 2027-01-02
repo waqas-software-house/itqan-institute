@@ -3,96 +3,109 @@
 @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Cinzel:wght@400;500;600;700&display=swap');
 */
 
-/* Jameel Noori Nastaleeq Font - Urdu only */
-@font-face {
-  font-family: 'Jameel Noori Nastaleeq';
-  src: url('/fonts/Jameel Noori Nastaleeq Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
+/* Urdu uses system Nastaleeq/Arabic fallbacks to prevent 404 errors when local font files are absent */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Default Al-Itqan Emerald Green, Ivory White & Gold theme (faithful to brand design) */
+/* Default Light Theme: warm ivory, brushed gold, deep emerald ink (legacy "green" maps here too) */
 :root,
+[data-theme="light"],
 [data-theme="green"] {
   --primary: #0D4D2F;
   --primary-dark: #07311E;
   --primary-light: #1A7A4A;
-  --primary-soft: rgba(13, 77, 47, 0.1);
-  --gold: #C9A84C;
+  --primary-soft: rgba(13, 77, 47, 0.10);
+  --gold: #B8922E;
   --gold-classic: #C9A84C;
   --gold-light: #F3E3AD;
-  --gold-dark: #9C7A27;
-  --background: #F4F9F6;
-  --background-green: #E9F3ED;
+  --gold-dark: #8A6A16;
+  --gold-text: #8A6A16;
+  --gold-soft: #F6EED5;
+  --background: #FAF7F0;
+  --background-green: #F1ECE1;
   --background-card: #FFFFFF;
-  --background-elevated: #FFFFFF;
+  --background-elevated: #FFFDF8;
+  --surface-subtle: rgba(13, 77, 47, 0.05);
+  --surface-subtle-hover: rgba(13, 77, 47, 0.10);
+  --input-bg: #FFFFFF;
+  --input-text: #0D3521;
+  --input-border: rgba(13, 77, 47, 0.24);
   --text-primary: #0D3521;
-  --text-secondary: #28523D;
-  --text-muted: #527060;
-  --border: rgba(13, 77, 47, 0.14);
-  --border-light: rgba(201, 168, 76, 0.28);
-  --glass-bg: rgba(255, 255, 255, 0.92);
-  --glass-border: rgba(201, 168, 76, 0.34);
-  --spotlight: rgba(201, 168, 76, 0.14);
-  --emerald-glow: rgba(26, 122, 74, 0.18);
+  --text-secondary: #26503B;
+  --text-muted: #4D6A5B;
+  --border: rgba(184, 146, 46, 0.30);
+  --border-light: rgba(13, 77, 47, 0.12);
+  --glass-bg: rgba(255, 253, 248, 0.94);
+  --glass-border: rgba(184, 146, 46, 0.34);
+  --glass-gold-bg: linear-gradient(
+    155deg,
+    rgba(255, 254, 250, 0.97) 0%,
+    rgba(247, 242, 229, 0.95) 55%,
+    rgba(238, 246, 240, 0.97) 100%
+  );
+  --glass-gold-border: rgba(184, 146, 46, 0.42);
+  --glass-gold-shadow: 0 24px 52px -22px rgba(13, 77, 47, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --spotlight: rgba(184, 146, 46, 0.12);
+  --emerald-glow: rgba(13, 77, 47, 0.10);
+  --menu-bg: #FFFFFF;
+  --menu-text: #0D3521;
+  --menu-muted: #4D6A5B;
+  --menu-border: #B8922E;
+  --menu-hover: #F2ECE0;
+  --menu-active-bg: #0D4D2F;
+  --menu-active-text: #FFFFFF;
   color-scheme: light;
 }
 
-/* Deep Emerald Night & Gold theme (when user selects dark mode) */
-[data-theme="dark"] {
+/* Dark Theme: deep emerald night, warm luminous gold, crisp ivory ink */
+[data-theme="dark"],
+.dark {
   --primary: #259A62;
   --primary-dark: #041910;
   --primary-light: #38C480;
   --primary-soft: rgba(37, 154, 98, 0.18);
-  --gold: #DFBD58;
+  --gold: #DFC260;
   --gold-classic: #C9A84C;
   --gold-light: #F8ECC2;
   --gold-dark: #9E7B26;
+  --gold-text: #F3E3AD;
+  --gold-soft: rgba(223, 194, 96, 0.16);
   --background: #061A12;
   --background-green: #092419;
-  --background-card: rgba(12, 36, 26, 0.88);
-  --background-elevated: #103023;
+  --background-card: #0D2D20;
+  --background-elevated: #113828;
+  --surface-subtle: rgba(255, 255, 255, 0.06);
+  --surface-subtle-hover: rgba(255, 255, 255, 0.12);
+  --input-bg: #082318;
+  --input-text: #F7F4EB;
+  --input-border: rgba(223, 194, 96, 0.30);
   --text-primary: #F7F4EB;
   --text-secondary: #C8D9CF;
-  --text-muted: #8FA89A;
-  --border: rgba(223, 189, 88, 0.22);
-  --border-light: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(10, 32, 23, 0.82);
-  --glass-border: rgba(223, 189, 88, 0.28);
-  --spotlight: rgba(223, 189, 88, 0.14);
+  --text-muted: #93B0A1;
+  --border: rgba(223, 194, 96, 0.25);
+  --border-light: rgba(255, 255, 255, 0.10);
+  --glass-bg: rgba(11, 38, 27, 0.90);
+  --glass-border: rgba(223, 194, 96, 0.30);
+  --glass-gold-bg: linear-gradient(
+    145deg,
+    rgba(13, 77, 47, 0.95) 0%,
+    rgba(16, 82, 51, 0.92) 52%,
+    rgba(8, 42, 26, 0.97) 100%
+  );
+  --glass-gold-border: rgba(223, 194, 96, 0.38);
+  --glass-gold-shadow: 0 28px 65px -24px rgba(0, 0, 0, 0.72), 0 0 36px -18px rgba(201, 168, 76, 0.30), inset 0 1px 0 rgba(243, 227, 173, 0.22);
+  --spotlight: rgba(223, 194, 96, 0.14);
   --emerald-glow: rgba(37, 154, 98, 0.22);
+  --menu-bg: #0A261B;
+  --menu-text: #F7F4EB;
+  --menu-muted: #A9C2B5;
+  --menu-border: #DFC260;
+  --menu-hover: #143B2B;
+  --menu-active-bg: #DFC260;
+  --menu-active-text: #061A12;
   color-scheme: dark;
-}
-
-/* Bright Light Ivory & Gold theme */
-[data-theme="light"] {
-  --primary: #146941;
-  --primary-dark: #0A3822;
-  --primary-light: #1F8A56;
-  --primary-soft: rgba(20, 105, 65, 0.1);
-  --gold: #B8922E;
-  --gold-classic: #9C7A27;
-  --gold-light: #FAF2DC;
-  --gold-dark: #82621A;
-  --background: #FAF8F2;
-  --background-green: #F1EFE6;
-  --background-card: #FFFFFF;
-  --background-elevated: #FFFFFF;
-  --text-primary: #0F2A1D;
-  --text-secondary: #325243;
-  --text-muted: #5B7266;
-  --border: rgba(184, 146, 46, 0.26);
-  --border-light: rgba(15, 42, 29, 0.08);
-  --glass-bg: rgba(255, 253, 247, 0.94);
-  --glass-border: rgba(184, 146, 46, 0.3);
-  --spotlight: rgba(184, 146, 46, 0.12);
-  --emerald-glow: rgba(20, 105, 65, 0.12);
-  color-scheme: light;
 }
 
 html {
@@ -143,10 +156,10 @@ h1, h2, h3, .font-display {
   line-height: 2.0;
 }
 
-/* Urdu font styling - Jameel Noori Nastaleeq */
+/* Urdu font styling - system Nastaleeq / Arabic fallbacks */
 :lang(ur),
 :lang(ur) * {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+  font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Traditional Arabic", "Segoe UI", serif !important;
   line-height: 2.2;
 }
 
@@ -160,7 +173,7 @@ html[lang="ar"] [dir="rtl"] * {
 html[lang="ur"] [dir="rtl"],
 html[lang="ur"][dir="rtl"],
 html[lang="ur"] [dir="rtl"] * {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+  font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Traditional Arabic", "Segoe UI", serif !important;
   line-height: 2.2;
 }
 
@@ -173,7 +186,7 @@ html[lang="ur"] [dir="rtl"] * {
 :lang(ur) h1, :lang(ur) h2, :lang(ur) h3, :lang(ur) h4, :lang(ur) h5, :lang(ur) h6,
 :lang(ur) p, :lang(ur) span, :lang(ur) a, :lang(ur) li, :lang(ur) div,
 :lang(ur) button, :lang(ur) label, :lang(ur) input, :lang(ur) textarea {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+  font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Traditional Arabic", "Segoe UI", serif !important;
 }
 
 .arabic-text {
@@ -182,7 +195,7 @@ html[lang="ur"] [dir="rtl"] * {
 }
 
 .urdu-text {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+  font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Traditional Arabic", "Segoe UI", serif !important;
   line-height: 2.2;
 }
 
@@ -199,7 +212,7 @@ html[lang="ar"] .font-brand {
 
 html[lang="ur"] .font-display,
 html[lang="ur"] .font-brand {
-  font-family: "Jameel Noori Nastaleeq", serif !important;
+  font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Traditional Arabic", "Segoe UI", serif !important;
 }
 
 .font-brand {
@@ -224,21 +237,32 @@ html[lang="ur"] .font-brand {
   box-shadow: 0 22px 54px -22px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Rich Emerald Green & Gold glass surface (high-contrast for light/cream text) */
+/* Theme-aware glass surface: warm ivory-gold in Light, deep emerald-gold in Dark */
 .glass-gold {
+  background: var(--glass-gold-bg);
+  color: var(--text-primary);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-gold-border);
+  box-shadow: var(--glass-gold-shadow);
+}
+
+/* Always-dark signature emerald-gold glass (for mobile nav drawer & dark accent banners) */
+.glass-emerald {
   background: linear-gradient(
     145deg,
-    rgba(13, 77, 47, 0.96) 0%,
-    rgba(20, 105, 65, 0.92) 52%,
-    rgba(9, 54, 33, 0.97) 100%
+    rgba(13, 77, 47, 0.97) 0%,
+    rgba(20, 105, 65, 0.94) 52%,
+    rgba(6, 26, 18, 0.98) 100%
   );
+  color: #F7F4EB;
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid rgba(201, 168, 76, 0.42);
   box-shadow:
-    0 28px 65px -24px rgba(7, 42, 25, 0.65),
+    0 28px 65px -24px rgba(7, 42, 25, 0.7),
     0 0 36px -18px rgba(201, 168, 76, 0.35),
-    inset 0 1px 0 rgba(243, 227, 173, 0.28);
+    inset 0 1px 0 rgba(243, 227, 173, 0.25);
 }
 
 /* Luminous white-mint Admission Notice glass arch (faithful to screenshot) */
@@ -263,18 +287,20 @@ html[lang="ur"] .font-brand {
   background: linear-gradient(90deg, transparent 0%, rgba(201, 168, 76, 0.72) 50%, transparent 100%);
 }
 
-.text-gold-gradient {
-  background: linear-gradient(135deg, #F6E5A6 0%, #C9A84C 52%, #A67E22 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+@layer utilities {
+  .text-gold-gradient {
+    background: linear-gradient(135deg, #F6E5A6 0%, #C9A84C 52%, #A67E22 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 
-.text-emerald-gold {
-  background: linear-gradient(135deg, #0D4D2F 0%, #1A7A4A 65%, #9C7A27 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  .text-emerald-gold {
+    background: linear-gradient(135deg, #0D4D2F 0%, #1A7A4A 65%, #9C7A27 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 .perspective-stage {
@@ -316,22 +342,24 @@ html[lang="ur"] .font-brand {
   transform: translateX(120%);
 }
 
-/* Subtle Islamic geometric mesh backdrop on emerald surfaces */
-.islamic-mesh-dark {
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.1), transparent 45%),
-    radial-gradient(circle at 80% 75%, rgba(47, 181, 114, 0.14), transparent 50%),
-    url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23E5C96B' stroke-opacity='0.09' stroke-width='0.7'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Cpath d='M40 12L68 40L40 68L12 40Z'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: auto, auto, 80px 80px;
-}
+@layer utilities {
+  /* Subtle Islamic geometric mesh backdrop on emerald surfaces */
+  .islamic-mesh-dark {
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.1), transparent 45%),
+      radial-gradient(circle at 80% 75%, rgba(47, 181, 114, 0.14), transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23E5C96B' stroke-opacity='0.09' stroke-width='0.7'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Cpath d='M40 12L68 40L40 68L12 40Z'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: auto, auto, 80px 80px;
+  }
 
-/* Subtle Islamic geometric pattern on light emerald-ivory sections */
-.islamic-mesh-light {
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(201, 168, 76, 0.08), transparent 42%),
-    radial-gradient(circle at 88% 82%, rgba(26, 122, 74, 0.08), transparent 45%),
-    url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230D4D2F' stroke-opacity='0.045' stroke-width='0.8'%3E%3Cpath d='M42 0L84 42L42 84L0 42Z'/%3E%3Cpath d='M42 14L70 42L42 70L14 42Z'/%3E%3Ccircle cx='42' cy='42' r='8'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: auto, auto, 84px 84px;
+  /* Subtle Islamic geometric pattern on light emerald-ivory sections */
+  .islamic-mesh-light {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(201, 168, 76, 0.08), transparent 42%),
+      radial-gradient(circle at 88% 82%, rgba(26, 122, 74, 0.08), transparent 45%),
+      url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230D4D2F' stroke-opacity='0.045' stroke-width='0.8'%3E%3Cpath d='M42 0L84 42L42 84L0 42Z'/%3E%3Cpath d='M42 14L70 42L42 70L14 42Z'/%3E%3Ccircle cx='42' cy='42' r='8'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: auto, auto, 84px 84px;
+  }
 }
 
 .btn-primary {

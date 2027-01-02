@@ -52,7 +52,7 @@ function ForgotPasswordContent() {
     <main className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] relative overflow-x-clip">
       <Navbar />
 
-      <section className="relative pt-32 pb-20 min-h-[82vh] flex items-center justify-center islamic-mesh-light">
+      <section className="relative pt-32 pb-20 min-h-[82vh] flex items-center justify-center islamic-mesh-light dark:islamic-mesh-dark transition-colors duration-300">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] max-w-full h-[460px] rounded-full blur-3xl opacity-30"
@@ -71,13 +71,13 @@ function ForgotPasswordContent() {
             {!isSuccess ? (
               <>
                 <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-[#D4AF37]/15 border border-[#D4AF37]/35 rounded-full flex items-center justify-center mx-auto mb-5 shadow-gold-glow">
-                    <Mail className="w-8 h-8 text-[#F3E3AD]" />
+                  <div className="w-16 h-16 bg-[var(--gold-soft)] border border-[var(--border)] rounded-full flex items-center justify-center mx-auto mb-5 shadow-gold-glow">
+                    <Mail className="w-8 h-8 text-[var(--gold-text)]" />
                   </div>
-                  <h1 className={`text-3xl font-display font-semibold text-gold-gradient mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                  <h1 className={`text-3xl font-display font-semibold text-emerald-gold dark:text-gold-gradient mb-2 ${isRTL ? "arabic-text" : ""}`}>
                     {isRTL ? "پاس ورڈ بھول گئے؟" : "Forgot Password?"}
                   </h1>
-                  <p className={`text-[#C5D1C8] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                  <p className={`text-[var(--text-secondary)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                     {isRTL
                       ? "اپنا ای میل ایڈریس درج کریں اور ہم آپ کو پاس ورڈ ری سیٹ کرنے کا لنک بھیجیں گے۔"
                       : "Enter your email address and we'll send you a link to reset your password."}
@@ -85,14 +85,14 @@ function ForgotPasswordContent() {
                 </div>
 
                 {error && (
-                  <div className="mb-5 p-3.5 bg-red-500/15 border border-red-400/30 rounded-xl">
-                    <p className="text-red-200 text-sm text-center">{error}</p>
+                  <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/35 rounded-xl">
+                    <p className="text-red-700 dark:text-red-200 text-sm text-center">{error}</p>
                   </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label className={`block text-sm font-medium text-[#F3E3AD]/90 mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                    <label className={`block text-sm font-medium text-[var(--gold-text)] mb-2 ${isRTL ? "arabic-text" : ""}`}>
                       {isRTL ? "ای میل ایڈریس" : "Email Address"}
                     </label>
                     <input
@@ -101,7 +101,7 @@ function ForgotPasswordContent() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoComplete="email"
-                      className="w-full px-4 py-3 rounded-xl bg-[#0D4D2F]/70 border border-[#D4AF37]/25 text-[#F5F1E6] placeholder-[#8FA397] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25 focus:border-[#D4AF37] transition-all"
+                      className="w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/25 focus:border-[var(--gold)] transition-all"
                       placeholder={isRTL ? "اپنا ای میل درج کریں" : "Enter your email"}
                       dir={isRTL ? "rtl" : "ltr"}
                     />
@@ -129,7 +129,7 @@ function ForgotPasswordContent() {
                 <div className="mt-6 text-center">
                   <Link
                     href={backToLoginHref}
-                    className={`inline-flex items-center gap-2 text-[#F3E3AD] hover:text-[#D4AF37] transition-colors text-sm ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
+                    className={`inline-flex items-center gap-2 text-[var(--gold-text)] hover:opacity-80 transition-opacity text-sm ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
                   >
                     <ArrowLeft className="w-4 h-4" />
                     {isAdminSource
@@ -149,22 +149,22 @@ function ForgotPasswordContent() {
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", duration: 0.5 }}
                 >
-                  <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-400/35 rounded-full flex items-center justify-center mx-auto mb-5">
-                    <CheckCircle className="w-8 h-8 text-emerald-300" />
+                  <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-500/35 rounded-full flex items-center justify-center mx-auto mb-5">
+                    <CheckCircle className="w-8 h-8 text-emerald-700 dark:text-emerald-300" />
                   </div>
                 </motion.div>
 
-                <h2 className={`text-3xl font-display font-semibold text-gold-gradient mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                <h2 className={`text-3xl font-display font-semibold text-emerald-gold dark:text-gold-gradient mb-2 ${isRTL ? "arabic-text" : ""}`}>
                   {isRTL ? "درخواست موصول ہوئی!" : "Check Your Email"}
                 </h2>
-                <p className={`text-[#C5D1C8] mb-6 text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                <p className={`text-[var(--text-secondary)] mb-6 text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                   {isRTL
                     ? "اگر اس ای میل کے ساتھ کوئی اکاؤنٹ موجود ہے تو ہم نے پاس ورڈ ری سیٹ کرنے کا لنک بھیج دیا ہے۔ براہ کرم اپنا انباکس اور اسپام فولڈر چیک کریں۔"
                     : "If an account exists for that email address, we've sent a password reset link. Please check your inbox and spam folder."}
                 </p>
 
                 <div className="space-y-3">
-                  <p className={`text-sm text-[#8FA397] ${isRTL ? "arabic-text" : ""}`}>
+                  <p className={`text-sm text-[var(--text-muted)] ${isRTL ? "arabic-text" : ""}`}>
                     {isRTL ? "ای میل نہیں ملا؟" : "Didn't receive the email?"}
                   </p>
                   <button
@@ -172,16 +172,16 @@ function ForgotPasswordContent() {
                       setIsSuccess(false);
                       setEmail("");
                     }}
-                    className={`text-[#F3E3AD] hover:text-[#D4AF37] underline underline-offset-4 transition-colors text-sm ${isRTL ? "arabic-text" : ""}`}
+                    className={`text-[var(--gold-text)] hover:opacity-80 underline underline-offset-4 transition-opacity text-sm ${isRTL ? "arabic-text" : ""}`}
                   >
                     {isRTL ? "دوبارہ کوشش کریں" : "Try again"}
                   </button>
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-[#D4AF37]/20">
+                <div className="mt-6 pt-6 border-t border-[var(--border)]">
                   <Link
                     href={backToLoginHref}
-                    className={`inline-flex items-center gap-2 text-[#F3E3AD] hover:text-[#D4AF37] transition-colors text-sm ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
+                    className={`inline-flex items-center gap-2 text-[var(--gold-text)] hover:opacity-80 transition-opacity text-sm ${isRTL ? "arabic-text flex-row-reverse" : ""}`}
                   >
                     <ArrowLeft className="w-4 h-4" />
                     {isAdminSource
@@ -211,7 +211,7 @@ export default function ForgotPasswordPage() {
         <main className="min-h-screen bg-[var(--background)]">
           <Navbar />
           <section className="pt-32 pb-20 min-h-[82vh] flex items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-[#D4AF37]" />
+            <Loader2 className="w-8 h-8 animate-spin text-[var(--gold)]" />
           </section>
           <Footer />
         </main>

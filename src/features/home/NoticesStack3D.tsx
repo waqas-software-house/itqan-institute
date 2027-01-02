@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { useMotionCapabilities } from "@/features/motion";
-import type { PublicNotice } from "@/app/api/public/homepage/route";
+import type { PublicNotice } from "./types";
 
 interface NoticesStack3DProps {
   liveNotices: PublicNotice[];
@@ -144,16 +144,16 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
       ref={sectionRef}
       id="notices"
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative py-20 sm:py-24 overflow-hidden bg-[#061A12] text-[#F7F4EB]"
+      className="relative py-20 sm:py-24 overflow-hidden bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300"
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/60 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/60 to-transparent" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 islamic-mesh-dark opacity-40"
+        className="pointer-events-none absolute inset-0 islamic-mesh-light dark:islamic-mesh-dark opacity-45"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[340px] rounded-full bg-[#C9A84C]/10 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[340px] rounded-full bg-[var(--gold)]/10 blur-3xl"
       />
 
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -164,19 +164,19 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="text-center mb-12"
         >
-          <div className="inline-flex items-center gap-2.5 text-[#DFC260] text-xs font-semibold uppercase mb-3">
-            <span className="h-px w-8 bg-[#C9A84C]/70" />
+          <div className="inline-flex items-center gap-2.5 text-[var(--gold-text)] text-xs font-semibold uppercase mb-3">
+            <span className="h-px w-8 bg-[var(--gold)]/70" />
             <Bell className="w-3.5 h-3.5" />
             <span className={textLangClass}>{copy.eyebrow}</span>
-            <span className="h-px w-8 bg-[#C9A84C]/70" />
+            <span className="h-px w-8 bg-[var(--gold)]/70" />
           </div>
           <h2
-            className={`font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#F7F4EB] ${textLangClass}`}
+            className={`font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] ${textLangClass}`}
           >
             {copy.heading}
           </h2>
           {hasMultiple && (
-            <p className={`mt-2.5 text-sm text-[#F7F4EB]/70 ${textLangClass}`}>
+            <p className={`mt-2.5 text-sm text-[var(--text-muted)] ${textLangClass}`}>
               {copy.hint}
             </p>
           )}
@@ -244,13 +244,13 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                       isFront ? "relative" : "absolute inset-0 pointer-events-none"
                     } rounded-3xl border ${
                       isFront
-                        ? "border-[#C9A84C]/60 bg-gradient-to-br from-[#0D4D2F]/90 via-[#082F1D]/95 to-[#061A12]/95 shadow-[0_28px_60px_-20px_rgba(0,0,0,0.65)]"
-                        : "border-[#C9A84C]/25 bg-[#082F1D]/85"
+                        ? "border-[var(--gold)]/65 bg-[var(--background-card)] shadow-[0_28px_60px_-22px_rgba(13,77,47,0.22)] dark:shadow-[0_28px_60px_-20px_rgba(0,0,0,0.65)]"
+                        : "border-[var(--border)] bg-[var(--background-elevated)]"
                     } backdrop-blur-xl p-6 sm:p-8`}
                   >
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#DFC260]/60 to-transparent"
+                      className="pointer-events-none absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent"
                     />
 
                     <motion.div
@@ -267,11 +267,11 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div className="inline-flex items-center gap-2.5">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#DFC260]">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--gold-soft)] border border-[var(--border)] text-[var(--gold-text)]">
                             <Sparkles className="w-4 h-4" />
                           </span>
                           <h3
-                            className={`font-display text-xl sm:text-2xl font-bold text-[#F3E3AD] ${textLangClass}`}
+                            className={`font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] ${textLangClass}`}
                           >
                             {item.title}
                           </h3>
@@ -279,7 +279,7 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
 
                         {item.badge && (
                           <span
-                            className={`px-3 py-1 rounded-md border border-[#C9A84C]/50 bg-[#C9A84C]/15 text-[#F3E3AD] text-xs font-semibold ${textLangClass}`}
+                            className={`px-3 py-1 rounded-md border border-[var(--gold)]/50 bg-[var(--gold-soft)] text-[var(--gold-text)] text-xs font-semibold ${textLangClass}`}
                           >
                             {item.badge}
                           </span>
@@ -287,21 +287,21 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                       </div>
 
                       <p
-                        className={`text-[#F7F4EB]/90 text-sm sm:text-base leading-relaxed mb-5 ${textLangClass}`}
+                        className={`text-[var(--text-secondary)] text-sm sm:text-base leading-relaxed mb-5 ${textLangClass}`}
                       >
                         {item.body}
                       </p>
 
-                      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#C9A84C]/20">
+                      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border)]">
                         {item.dateLine ? (
-                          <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#DFC260]">
+                          <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--gold-text)]">
                             <Calendar className="w-4 h-4 mt-0.5 shrink-0" />
                             <div>
                               <div className={`font-semibold ${textLangClass}`}>
                                 {item.dateLine}
                               </div>
                               {item.subDateLine && (
-                                <div className="text-[#F7F4EB]/70 text-xs mt-0.5">
+                                <div className="text-[var(--text-muted)] text-xs mt-0.5">
                                   {item.subDateLine}
                                 </div>
                               )}
@@ -328,7 +328,7 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                             <button
                               type="button"
                               onClick={goNext}
-                              className={`inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl border border-[#C9A84C]/40 bg-[#061A12]/60 text-[#F3E3AD] text-xs font-semibold hover:border-[#DFC260] transition ${textLangClass}`}
+                              className={`inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--gold-text)] text-xs font-semibold hover:border-[var(--gold)] transition ${textLangClass}`}
                             >
                               {copy.lift}
                             </button>
@@ -348,12 +348,12 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                 type="button"
                 onClick={isRTL ? goNext : goPrev}
                 aria-label={copy.prev}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C9A84C]/40 bg-[#082F1D]/80 text-[#F3E3AD] hover:border-[#DFC260] hover:bg-[#0D4D2F] transition"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--background-card)] text-[var(--text-primary)] hover:border-[var(--gold)] hover:text-[var(--gold-text)] transition"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="text-xs font-semibold text-[#F3E3AD]/80 tabular-nums">
+              <span className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
                 {safeIndex + 1} / {count}
               </span>
 
@@ -361,7 +361,7 @@ export function NoticesStack3D({ liveNotices }: NoticesStack3DProps) {
                 type="button"
                 onClick={isRTL ? goPrev : goNext}
                 aria-label={copy.next}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C9A84C]/40 bg-[#082F1D]/80 text-[#F3E3AD] hover:border-[#DFC260] hover:bg-[#0D4D2F] transition"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--background-card)] text-[var(--text-primary)] hover:border-[var(--gold)] hover:text-[var(--gold-text)] transition"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

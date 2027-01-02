@@ -119,11 +119,11 @@ export function CourseCard3D({
       <div className="p-5 flex flex-col flex-grow relative">
         <div className="gold-rule absolute top-0 left-5 right-5 opacity-60" />
 
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9C7A27] uppercase tracking-wider mb-1.5">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--gold-text)] uppercase tracking-wider mb-1.5">
           <span>{translatedCategory}</span>
         </div>
 
-        <h3 className="font-display text-[var(--text-primary)] font-bold text-xl leading-snug mb-2 line-clamp-2 group-hover:text-[#1A7A4A] transition-colors">
+        <h3 className="font-display text-[var(--text-primary)] font-bold text-xl leading-snug mb-2 line-clamp-2 group-hover:text-[var(--gold-text)] transition-colors">
           {translatedTitle}
         </h3>
 

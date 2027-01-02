@@ -112,8 +112,8 @@ function CourseCard({
         <div
           className={`group glass-gold cinematic-sheen rounded-2xl overflow-hidden transition-all duration-300 flex flex-col h-full ${
             isActive
-              ? "border-[#D4AF37]/25 hover:border-[#D4AF37]/60"
-              : "border-white/10"
+              ? "border-[var(--border)] hover:border-[var(--gold)]"
+              : "border-[var(--border-light)]"
           }`}
         >
           {/* Image Container */}
@@ -127,7 +127,7 @@ function CourseCard({
                 (e.target as HTMLImageElement).src = "/courses/placeholder.png";
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D4D2F] via-[#0D4D2F]/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D4D2F]/80 via-[#0D4D2F]/25 to-transparent" />
 
             {/* Level Badge */}
             <div className={`absolute top-3.5 ${isRTL ? "right-3.5" : "left-3.5"}`}>
@@ -138,7 +138,7 @@ function CourseCard({
 
             {/* Category Badge */}
             <div className={`absolute top-3.5 ${isRTL ? "left-3.5" : "right-3.5"}`}>
-              <span className="bg-[#0D4D2F]/80 backdrop-blur-md border border-[#D4AF37]/30 text-[#F3E3AD] text-[11px] font-medium px-2.5 py-1 rounded-full">
+              <span className="bg-[#0D4D2F]/85 backdrop-blur-md border border-[#D4AF37]/35 text-[#F3E3AD] text-[11px] font-medium px-2.5 py-1 rounded-full">
                 {translatedCategory}
               </span>
             </div>
@@ -146,10 +146,10 @@ function CourseCard({
 
           {/* Content */}
           <div className="p-5 flex flex-col flex-grow relative">
-            <div className="gold-rule absolute top-0 left-5 right-5 opacity-40" />
+            <div className="gold-rule absolute top-0 left-5 right-5 opacity-45" />
 
             <h3
-              className={`font-display text-[#F5F1E6] font-semibold text-xl mb-2 line-clamp-2 group-hover:text-[#F3E3AD] transition-colors ${
+              className={`font-display text-[var(--text-primary)] font-semibold text-xl mb-2 line-clamp-2 group-hover:text-[var(--gold-text)] transition-colors ${
                 isRTL ? "arabic-text" : ""
               }`}
             >
@@ -157,7 +157,7 @@ function CourseCard({
             </h3>
 
             <p
-              className={`text-[#A7B6AD] text-sm mb-3 line-clamp-2 flex-grow leading-relaxed ${
+              className={`text-[var(--text-muted)] text-sm mb-3 line-clamp-2 flex-grow leading-relaxed ${
                 isRTL ? "arabic-text" : ""
               }`}
             >
@@ -166,34 +166,34 @@ function CourseCard({
 
             {/* Meta Info */}
             <div
-              className={`flex flex-wrap items-center gap-2.5 text-xs text-[#C5D1C8] mb-3 ${
+              className={`flex flex-wrap items-center gap-2.5 text-xs text-[var(--text-secondary)] mb-3 ${
                 isRTL ? "flex-row-reverse" : ""
               }`}
             >
               <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Clock className="w-3.5 h-3.5 text-[var(--gold)]" />
                 <span>{course.duration}</span>
               </span>
-              <span aria-hidden="true" className="text-[#D4AF37]/40">·</span>
+              <span aria-hidden="true" className="text-[var(--gold)]/60">·</span>
               <span className="inline-flex items-center gap-1">
-                <BookOpen className="w-3.5 h-3.5 text-[#2FB572]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#1A7A4A] dark:text-[#2FB572]" />
                 <span>{course.schedule?.split("·")[0]}</span>
               </span>
             </div>
 
             {/* Prerequisites */}
             {course.prerequisites && course.prerequisites !== "None" && (
-              <p className={`text-[#8FA397] text-xs mb-3 ${isRTL ? "arabic-text" : ""}`}>
-                <span className="font-medium text-[#C5D1C8]">{t("courses.pre") || "Pre"}:</span>{" "}
+              <p className={`text-[var(--text-muted)] text-xs mb-3 ${isRTL ? "arabic-text" : ""}`}>
+                <span className="font-medium text-[var(--text-secondary)]">{t("courses.pre") || "Pre"}:</span>{" "}
                 {translatedPrerequisites}
               </p>
             )}
 
             {/* Fee */}
-            <div className={`flex items-center justify-between mb-4 pt-3 border-t border-white/[0.08] tabular-nums ${isRTL ? "flex-row-reverse" : ""}`}>
-              <div className="text-gold-gradient font-display font-bold text-xl">
+            <div className={`flex items-center justify-between mb-4 pt-3 border-t border-[var(--border)] tabular-nums ${isRTL ? "flex-row-reverse" : ""}`}>
+              <div className="text-emerald-gold dark:text-gold-gradient font-display font-bold text-xl">
                 ${course.fee_min}-${course.fee_max}
-                <span className="text-[#8FA397] text-xs font-body font-normal ml-0.5">
+                <span className="text-[var(--text-muted)] text-xs font-body font-normal ml-0.5">
                   /{t("common.month")}
                 </span>
               </div>
@@ -203,7 +203,7 @@ function CourseCard({
             <div className={`grid grid-cols-2 gap-2.5 w-full ${isRTL ? "flex-row-reverse" : ""}`}>
               <Link
                 href={`/courses/${course.slug}`}
-                className="flex items-center justify-center gap-1 bg-white/[0.05] hover:bg-[#143D2B] border border-[#D4AF37]/25 hover:border-[#D4AF37]/55 text-[#F5F1E6] py-2.5 rounded-xl font-semibold text-xs transition-all duration-200"
+                className="flex items-center justify-center gap-1 bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--border)] hover:border-[var(--gold)] text-[var(--text-primary)] py-2.5 rounded-xl font-semibold text-xs transition-all duration-200"
               >
                 {t("courses.details") || "Details"}
               </Link>
@@ -302,7 +302,7 @@ export default function CoursesPage() {
   }, [fetchCourses]);
 
   return (
-    <div className="min-h-screen bg-[#0D4D2F]">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300">
       <Navbar />
 
       {/* Cinematic Hero Section */}
@@ -341,7 +341,7 @@ export default function CoursesPage() {
             />
           ))}
 
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0D4D2F] to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--background)] to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -388,10 +388,10 @@ export default function CoursesPage() {
       </section>
 
       {/* Glass Filters Bar */}
-      <section className="py-6 bg-[#0A3F27] border-y border-[#D4AF37]/20 sticky top-16 z-30 backdrop-blur-xl">
+      <section className="py-6 bg-[var(--background-green)]/95 border-y border-[var(--border)] sticky top-16 z-30 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`flex flex-wrap items-center gap-3.5 ${isRTL ? "flex-row-reverse" : ""}`}>
-            <div className="flex items-center gap-2 text-[#D4AF37]">
+            <div className="flex items-center gap-2 text-[var(--gold-text)]">
               <Filter className="w-4 h-4" />
               <span className="text-xs font-semibold uppercase tracking-wider">
                 {t("common.filter") || "Filter"}
@@ -407,7 +407,7 @@ export default function CoursesPage() {
                   className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
                     selectedCategory === cat.id
                       ? "bg-gradient-to-r from-[#E8C96A] to-[#B08826] text-[#06140E] shadow-md"
-                      : "bg-white/[0.04] border border-[#D4AF37]/20 text-[#C5D1C8] hover:border-[#D4AF37]/50 hover:text-[#F3E3AD]"
+                      : "bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--gold)] hover:text-[var(--gold-text)]"
                   }`}
                 >
                   {cat.label}
@@ -419,7 +419,7 @@ export default function CoursesPage() {
             <select
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
-              className="px-4 py-2 rounded-xl bg-[#0B1B15] border border-[#D4AF37]/25 text-[#F5F1E6] text-xs font-medium focus:outline-none focus:border-[#D4AF37]"
+              className="px-4 py-2 rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--input-text)] text-xs font-medium focus:outline-none focus:border-[var(--gold)]"
             >
               <option value="">{t("courses.allLevels") || "All Levels"}</option>
               <option value="Beginner">{t("courses.beginner") || "Beginner"}</option>
@@ -432,16 +432,16 @@ export default function CoursesPage() {
       </section>
 
       {/* Courses 3D Carousel / Grid Section */}
-      <section className="py-16 bg-[#0D4D2F] islamic-mesh-dark">
+      <section className="py-16 bg-[var(--background)] islamic-mesh-light dark:islamic-mesh-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {loading ? (
             <div className="flex items-center justify-center py-24">
-              <Loader2 className="w-8 h-8 animate-spin text-[#D4AF37]" />
+              <Loader2 className="w-8 h-8 animate-spin text-[var(--gold)]" />
             </div>
           ) : error ? (
-            <div className="text-center py-20 text-red-400 glass-gold rounded-2xl p-8">{error}</div>
+            <div className="text-center py-20 text-red-700 dark:text-red-300 glass-gold rounded-2xl p-8">{error}</div>
           ) : courses.length === 0 ? (
-            <div className="text-center py-20 text-[#A7B6AD] glass-gold rounded-2xl p-8">
+            <div className="text-center py-20 text-[var(--text-muted)] glass-gold rounded-2xl p-8">
               {t("courses.noCourses") || "No courses found"}
             </div>
           ) : (
@@ -460,7 +460,7 @@ export default function CoursesPage() {
       </section>
 
       {/* Progression Path Info */}
-      <section className="relative py-20 bg-[#0A3F27] border-t border-[#D4AF37]/20">
+      <section className="relative py-20 bg-[var(--background-green)] border-t border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -469,10 +469,10 @@ export default function CoursesPage() {
             transition={{ duration: 0.55 }}
             className="text-center mb-12"
           >
-            <h2 className={`font-display text-[#F5F1E6] text-3xl md:text-4xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
+            <h2 className={`font-display text-[var(--text-primary)] text-3xl md:text-4xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
               {t("courses.learningPaths") || "Learning Progression Paths"}
             </h2>
-            <p className={`text-[#A7B6AD] max-w-2xl mx-auto ${isRTL ? "arabic-text" : ""}`}>
+            <p className={`text-[var(--text-muted)] max-w-2xl mx-auto ${isRTL ? "arabic-text" : ""}`}>
               {t("courses.learningPathsDesc") || "Follow our structured curriculum designed to take you from foundational knowledge to scholarly specialization"}
             </p>
           </motion.div>
@@ -518,19 +518,19 @@ export default function CoursesPage() {
                 transition={{ duration: 0.45, delay: index * 0.07 }}
               >
                 <TiltCard3D maxTilt={6} className="h-full rounded-2xl">
-                  <div className="glass-gold p-6 rounded-2xl border border-[#D4AF37]/20 hover:border-[#D4AF37]/50 h-full transition-colors">
+                  <div className="glass-gold p-6 rounded-2xl border border-[var(--border)] hover:border-[var(--gold)] h-full transition-colors">
                     <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-white/10"
+                      className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-[var(--border)]"
                       style={{ backgroundColor: `${item.color}1F` }}
                     >
                       <span className="font-display text-2xl font-bold tabular-nums" style={{ color: item.color }}>
                         {item.courses}
                       </span>
                     </div>
-                    <h3 className={`font-display text-[#F5F1E6] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                    <h3 className={`font-display text-[var(--text-primary)] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
                       {item.discipline}
                     </h3>
-                    <p className={`text-[#A7B6AD] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                    <p className={`text-[var(--text-muted)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                       {item.path}
                     </p>
                   </div>

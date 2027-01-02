@@ -56,7 +56,7 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#0D4D2F]">
+    <main className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300">
       <Navbar />
 
       {/* Cinematic Hero */}
@@ -95,7 +95,7 @@ export default function AboutPage() {
             />
           ))}
 
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0D4D2F] to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--background)] to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -141,7 +141,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission & Vision */}
-      <section className="py-20 bg-[#0D4D2F]">
+      <section className="py-20 bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${isRTL ? "lg:grid-flow-dense" : ""}`}>
             <motion.div
@@ -151,15 +151,15 @@ export default function AboutPage() {
               transition={{ duration: 0.6 }}
               className={isRTL ? "lg:col-start-2" : ""}
             >
-              <h2 className={`font-display text-[#F5F1E6] text-3xl md:text-4xl font-semibold mb-6 ${isRTL ? "arabic-text text-right" : ""}`}>
+              <h2 className={`font-display text-[var(--text-primary)] text-3xl md:text-4xl font-semibold mb-6 ${isRTL ? "arabic-text text-right" : ""}`}>
                 {t("about.missionVision.title")}
               </h2>
-              <div className={`space-y-4 text-[#C5D1C8] leading-relaxed ${isRTL ? "arabic-text text-right" : ""}`}>
+              <div className={`space-y-4 text-[var(--text-secondary)] leading-relaxed ${isRTL ? "arabic-text text-right" : ""}`}>
                 <p>
-                  <strong className="text-[#F3E3AD]">{t("about.mission.title")}:</strong> {t("about.mission.text")}
+                  <strong className="text-[var(--gold-text)]">{t("about.mission.title")}:</strong> {t("about.mission.text")}
                 </p>
                 <p>
-                  <strong className="text-[#F3E3AD]">{t("about.vision.title")}:</strong> {t("about.vision.text")}
+                  <strong className="text-[var(--gold-text)]">{t("about.vision.title")}:</strong> {t("about.vision.text")}
                 </p>
                 <p>{t("about.belief")}</p>
               </div>
@@ -190,7 +190,7 @@ export default function AboutPage() {
       </section>
 
       {/* Scholar Profile */}
-      <section className="py-20 bg-[#0A3F27] border-y border-[#D4AF37]/20 islamic-mesh-dark">
+      <section className="py-20 bg-[var(--background-green)] border-y border-[var(--border)] islamic-mesh-light dark:islamic-mesh-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -199,10 +199,10 @@ export default function AboutPage() {
             transition={{ duration: 0.5 }}
             className="text-center mb-12"
           >
-            <span className="text-[#D4AF37] text-xs font-semibold uppercase tracking-[0.2em]">
+            <span className="text-[var(--gold-text)] text-xs font-semibold uppercase tracking-[0.2em]">
               {t("about.scholar.subtitle")}
             </span>
-            <h2 className={`font-display text-[#F5F1E6] text-3xl md:text-5xl font-semibold mt-3 ${isRTL ? "arabic-text" : ""}`}>
+            <h2 className={`font-display text-[var(--text-primary)] text-3xl md:text-5xl font-semibold mt-3 ${isRTL ? "arabic-text" : ""}`}>
               {t("about.scholar.title")}
             </h2>
           </motion.div>
@@ -215,7 +215,7 @@ export default function AboutPage() {
             className="glass-gold rounded-3xl p-8 md:p-12 max-w-4xl mx-auto mb-12"
           >
             <div className={`flex flex-col md:flex-row gap-8 items-center ${isRTL ? "md:flex-row-reverse" : ""}`}>
-              <div className="w-36 h-36 md:w-44 md:h-44 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-[#D4AF37] ring-offset-4 ring-offset-[#0A3F27] shadow-[0_0_40px_rgba(212,175,55,0.28)]">
+              <div className="w-36 h-36 md:w-44 md:h-44 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-[var(--gold)] ring-offset-4 ring-offset-[var(--background-card)] shadow-[0_0_40px_rgba(212,175,55,0.22)]">
                 <Image
                   src="/Dr_Noorurrahman_hazarvi.jpeg"
                   alt={t("about.scholar.name")}
@@ -227,47 +227,47 @@ export default function AboutPage() {
               </div>
 
               <div className={`text-center md:text-left ${isRTL ? "md:text-right" : ""}`}>
-                <h3 className={`font-display text-[#F5F1E6] text-2xl md:text-3xl font-semibold mb-1.5 ${isRTL ? "arabic-text" : ""}`}>
+                <h3 className={`font-display text-[var(--text-primary)] text-2xl md:text-3xl font-semibold mb-1.5 ${isRTL ? "arabic-text" : ""}`}>
                   {t("about.scholar.name")}
                 </h3>
-                <p className="text-[#D4AF37] font-semibold mb-5 arabic-text">
+                <p className="text-[var(--gold-text)] font-semibold mb-5 arabic-text">
                   {language === "en" ? "(Hafizahullah)" : language === "ar" ? "حفظه الله" : "حفظہ اللہ"}
                 </p>
 
-                <div className={`space-y-2.5 text-[#C5D1C8] text-sm ${isRTL ? "arabic-text" : ""}`}>
+                <div className={`space-y-2.5 text-[var(--text-secondary)] text-sm ${isRTL ? "arabic-text" : ""}`}>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <GraduationCap className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                    <span className="font-semibold text-[#F5F1E6]">{t("about.scholar.credentials.phd")}</span>
+                    <GraduationCap className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                    <span className="font-semibold text-[var(--text-primary)]">{t("about.scholar.credentials.phd")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <BookOpen className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                    <span className="font-semibold text-[#F5F1E6]">{t("about.scholar.credentials.kharij")}</span>
+                    <BookOpen className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                    <span className="font-semibold text-[var(--text-primary)]">{t("about.scholar.credentials.kharij")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <Award className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                    <span className="font-semibold text-[#F5F1E6]">{t("about.scholar.credentials.doctorate")}</span>
+                    <Award className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                    <span className="font-semibold text-[var(--text-primary)]">{t("about.scholar.credentials.doctorate")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <Award className="w-4 h-4 text-[#2FB572] shrink-0" />
-                    <span className="font-medium text-[#F3E3AD]">{t("about.scholar.credentials.rashidHead")}</span>
+                    <Award className="w-4 h-4 text-[#1A7A4A] dark:text-[#2FB572] shrink-0" />
+                    <span className="font-medium text-[var(--gold-text)]">{t("about.scholar.credentials.rashidHead")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <Award className="w-4 h-4 text-[#2FB572] shrink-0" />
-                    <span className="font-medium text-[#F3E3AD]">{t("about.scholar.credentials.haqqaniaMember")}</span>
+                    <Award className="w-4 h-4 text-[#1A7A4A] dark:text-[#2FB572] shrink-0" />
+                    <span className="font-medium text-[var(--gold-text)]">{t("about.scholar.credentials.haqqaniaMember")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <Award className="w-4 h-4 text-[#2FB572] shrink-0" />
-                    <span className="font-medium text-[#F3E3AD]">{t("about.scholar.credentials.ghazaliCoordinator")}</span>
+                    <Award className="w-4 h-4 text-[#1A7A4A] dark:text-[#2FB572] shrink-0" />
+                    <span className="font-medium text-[var(--gold-text)]">{t("about.scholar.credentials.ghazaliCoordinator")}</span>
                   </p>
                   <p className={`flex items-center gap-2.5 ${isRTL ? "justify-center md:justify-end flex-row-reverse" : "justify-center md:justify-start"}`}>
-                    <Award className="w-4 h-4 text-[#2FB572] shrink-0" />
-                    <span className="font-medium text-[#F3E3AD]">{t("about.scholar.credentials.expertise")}</span>
+                    <Award className="w-4 h-4 text-[#1A7A4A] dark:text-[#2FB572] shrink-0" />
+                    <span className="font-medium text-[var(--gold-text)]">{t("about.scholar.credentials.expertise")}</span>
                   </p>
                 </div>
 
                 {/* Recognition Highlight */}
-                <div className="mt-6 p-4 rounded-xl bg-[#072E1C]/55 border border-[#D4AF37]/25">
-                  <p className={`text-[#C5D1C8] text-sm italic leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                <div className="mt-6 p-4 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border)]">
+                  <p className={`text-[var(--text-secondary)] text-sm italic leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                     {t("about.scholar.recognition")}
                   </p>
                 </div>
@@ -308,12 +308,12 @@ export default function AboutPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.45 }}
-                className="glass-gold rounded-2xl p-6 md:p-8 border border-[#D4AF37]/20"
+                className="glass-gold rounded-2xl p-6 md:p-8 border border-[var(--border)]"
               >
-                <h3 className={`font-display text-[#F3E3AD] text-2xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
+                <h3 className={`font-display text-[var(--gold-text)] text-2xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
                   {t(section.titleKey)}
                 </h3>
-                <p className={`text-[#C5D1C8] leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                <p className={`text-[var(--text-secondary)] leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                   {t(section.textKey)}
                 </p>
               </motion.div>
@@ -326,10 +326,10 @@ export default function AboutPage() {
               transition={{ duration: 0.45 }}
               className="glass-gold rounded-2xl p-6 md:p-8"
             >
-              <h3 className={`font-display text-[#F3E3AD] text-2xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
+              <h3 className={`font-display text-[var(--gold-text)] text-2xl font-semibold mb-3 ${isRTL ? "arabic-text" : ""}`}>
                 {t("about.scholar.fullBio.conclusionTitle")}
               </h3>
-              <p className={`text-[#E5E2D9] leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+              <p className={`text-[var(--text-primary)] leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                 {t("about.scholar.fullBio.conclusion")}
               </p>
             </motion.div>
@@ -338,7 +338,7 @@ export default function AboutPage() {
       </section>
 
       {/* Core Values */}
-      <section className="py-20 bg-[#0D4D2F]">
+      <section className="py-20 bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -347,10 +347,10 @@ export default function AboutPage() {
             transition={{ duration: 0.5 }}
             className="text-center mb-14"
           >
-            <span className="text-[#D4AF37] text-xs font-semibold uppercase tracking-[0.2em]">
+            <span className="text-[var(--gold-text)] text-xs font-semibold uppercase tracking-[0.2em]">
               {t("about.values.subtitle")}
             </span>
-            <h2 className={`font-display text-[#F5F1E6] text-3xl md:text-5xl font-semibold mt-3 ${isRTL ? "arabic-text" : ""}`}>
+            <h2 className={`font-display text-[var(--text-primary)] text-3xl md:text-5xl font-semibold mt-3 ${isRTL ? "arabic-text" : ""}`}>
               {t("about.values.title")}
             </h2>
           </motion.div>
@@ -365,14 +365,14 @@ export default function AboutPage() {
                 transition={{ duration: 0.45, delay: index * 0.08 }}
               >
                 <TiltCard3D maxTilt={6} className="h-full rounded-2xl">
-                  <div className="glass-gold p-7 rounded-2xl border border-[#D4AF37]/20 hover:border-[#D4AF37]/50 text-center h-full transition-colors">
-                    <div className="w-14 h-14 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center mx-auto mb-5">
-                      <value.icon className="w-6 h-6 text-[#F3E3AD]" />
+                  <div className="glass-gold p-7 rounded-2xl border border-[var(--border)] hover:border-[var(--gold)] text-center h-full transition-colors">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--gold-soft)] border border-[var(--border)] flex items-center justify-center mx-auto mb-5">
+                      <value.icon className="w-6 h-6 text-[var(--gold-text)]" />
                     </div>
-                    <h3 className={`font-display text-[#F5F1E6] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                    <h3 className={`font-display text-[var(--text-primary)] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
                       {t(value.titleKey)}
                     </h3>
-                    <p className={`text-[#A7B6AD] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                    <p className={`text-[var(--text-muted)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                       {t(value.descKey)}
                     </p>
                   </div>
@@ -384,7 +384,7 @@ export default function AboutPage() {
       </section>
 
       {/* Stats Strip (existing numbers animated) */}
-      <section className="py-16 bg-[#08331F] border-y border-[#D4AF37]/25 islamic-mesh-dark">
+      <section className="py-16 bg-[var(--background-green)] border-y border-[var(--border)] islamic-mesh-light dark:islamic-mesh-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
             {stats.map((stat, index) => (
@@ -396,11 +396,11 @@ export default function AboutPage() {
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 className="text-center glass-gold rounded-2xl p-8"
               >
-                <stat.icon className="w-7 h-7 text-[#D4AF37] mx-auto mb-4" />
-                <p className="font-display text-5xl font-bold text-gold-gradient mb-2">
+                <stat.icon className="w-7 h-7 text-[var(--gold)] mx-auto mb-4" />
+                <p className="font-display text-5xl font-bold text-emerald-gold dark:text-gold-gradient mb-2">
                   <AnimatedCounter value={stat.value} />
                 </p>
-                <p className={`text-[#C5D1C8] text-sm ${isRTL ? "arabic-text" : ""}`}>{t(stat.labelKey)}</p>
+                <p className={`text-[var(--text-secondary)] text-sm ${isRTL ? "arabic-text" : ""}`}>{t(stat.labelKey)}</p>
               </motion.div>
             ))}
           </div>
@@ -408,7 +408,7 @@ export default function AboutPage() {
       </section>
 
       {/* Teaching Methodology */}
-      <section className="py-20 bg-[#0A3F27]">
+      <section className="py-20 bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -417,10 +417,10 @@ export default function AboutPage() {
             transition={{ duration: 0.5 }}
             className="text-center mb-12"
           >
-            <h2 className={`font-display text-[#F5F1E6] text-3xl md:text-5xl font-semibold mb-4 ${isRTL ? "arabic-text" : ""}`}>
+            <h2 className={`font-display text-[var(--text-primary)] text-3xl md:text-5xl font-semibold mb-4 ${isRTL ? "arabic-text" : ""}`}>
               {t("about.methodology.title")}
             </h2>
-            <p className={`text-[#A7B6AD] max-w-2xl mx-auto ${isRTL ? "arabic-text" : ""}`}>
+            <p className={`text-[var(--text-muted)] max-w-2xl mx-auto ${isRTL ? "arabic-text" : ""}`}>
               {t("about.methodology.subtitle")}
             </p>
           </motion.div>
@@ -435,14 +435,14 @@ export default function AboutPage() {
                 transition={{ duration: 0.45, delay: index * 0.07 }}
               >
                 <TiltCard3D maxTilt={6} className="h-full rounded-2xl">
-                  <div className={`glass-gold p-7 rounded-2xl border border-[#D4AF37]/20 hover:border-[#D4AF37]/50 relative h-full transition-colors ${isRTL ? "arabic-text" : ""}`}>
-                    <span className={`font-display text-[#D4AF37] text-sm font-semibold tracking-widest block mb-3 tabular-nums`}>
+                  <div className={`glass-gold p-7 rounded-2xl border border-[var(--border)] hover:border-[var(--gold)] relative h-full transition-colors ${isRTL ? "arabic-text" : ""}`}>
+                    <span className="font-display text-[var(--gold-text)] text-sm font-semibold tracking-widest block mb-3 tabular-nums">
                       {item.step}.
                     </span>
-                    <h3 className="font-display text-[#F5F1E6] font-semibold text-xl mb-2">
+                    <h3 className="font-display text-[var(--text-primary)] font-semibold text-xl mb-2">
                       {t(item.titleKey)}
                     </h3>
-                    <p className="text-[#A7B6AD] text-sm leading-relaxed">
+                    <p className="text-[var(--text-muted)] text-sm leading-relaxed">
                       {t(item.descKey)}
                     </p>
                   </div>

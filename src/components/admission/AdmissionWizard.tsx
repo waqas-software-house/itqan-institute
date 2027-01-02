@@ -785,21 +785,21 @@ export function AdmissionWizard() {
               {copy.draftSaved}
             </span>
             {confirmClearOpen ? (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs">
-                <span className="text-red-800 font-medium">
+              <div className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs">
+                <span className="text-red-700 dark:text-red-200 font-medium">
                   {copy.actions.clearConfirm}
                 </span>
                 <button
                   type="button"
                   onClick={handleClearForm}
-                  className="font-bold text-red-700 hover:underline"
+                  className="font-bold text-red-700 dark:text-red-300 hover:underline"
                 >
                   {copy.actions.clearForm}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClearOpen(false)}
-                  className="font-medium text-gray-600 hover:underline"
+                  className="font-medium text-[var(--text-muted)] hover:underline"
                 >
                   ×
                 </button>
@@ -857,7 +857,7 @@ export function AdmissionWizard() {
       {bannerError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-2.5"
+          className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-200 flex items-center gap-2.5"
         >
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{bannerError}</span>

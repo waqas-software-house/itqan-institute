@@ -109,6 +109,11 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Al-Itqan Institute" />
         <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='green'){t='light';localStorage.setItem('theme','light');}var mode=t==='dark'?'dark':'light';var el=document.documentElement;el.setAttribute('data-theme',mode);if(mode==='dark'){el.classList.add('dark');}else{el.classList.remove('dark');}}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
@@ -241,9 +246,10 @@ export default function RootLayout({
       <body className="antialiased">
         <ThemeProvider
           attribute="data-theme"
-          defaultTheme="green"
+          defaultTheme="light"
           enableSystem={false}
-          themes={["green", "light", "dark"]}
+          themes={["light", "dark"]}
+          storageKey="theme"
         >
           <LanguageProvider>
             <AuthProvider>

@@ -84,7 +84,7 @@ function AdminLoginContent() {
   };
 
   return (
-    <div className="min-h-screen relative bg-[#0D4D2F] islamic-mesh-dark flex items-center justify-center p-4 py-10 overflow-hidden">
+    <div className="min-h-screen relative bg-[var(--background)] text-[var(--text-primary)] islamic-mesh-light dark:islamic-mesh-dark flex items-center justify-center p-4 py-10 overflow-hidden transition-colors duration-300">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] max-w-full h-[720px] rounded-full blur-3xl opacity-35"
@@ -117,10 +117,10 @@ function AdminLoginContent() {
               priority
             />
           </motion.div>
-          <h1 className="text-3xl sm:text-4xl font-display font-semibold text-gold-gradient mb-2">
+          <h1 className="text-3xl sm:text-4xl font-display font-semibold text-emerald-gold dark:text-gold-gradient mb-2">
             Admin Login
           </h1>
-          <p className="text-[#C5D1C8] text-sm">
+          <p className="text-[var(--text-secondary)] text-sm">
             *الإتقان للدراسات الإسلامية والعربية*
           </p>
         </div>
@@ -138,9 +138,9 @@ function AdminLoginContent() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2.5 p-3.5 bg-red-500/15 border border-red-400/30 text-red-200 rounded-xl"
+                className="flex items-center gap-2.5 p-3.5 bg-red-500/10 border border-red-500/35 text-red-700 dark:text-red-200 rounded-xl"
               >
-                <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-300" />
+                <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600 dark:text-red-300" />
                 <span className="text-sm">{error}</span>
               </motion.div>
             )}
@@ -150,21 +150,21 @@ function AdminLoginContent() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2.5 p-3.5 bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 rounded-xl"
+                className="flex items-center gap-2.5 p-3.5 bg-emerald-500/10 border border-emerald-500/35 text-emerald-800 dark:text-emerald-200 rounded-xl"
               >
-                <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-300" />
+                <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-700 dark:text-emerald-300" />
                 <span className="text-sm">{success ? "Login successful! Redirecting..." : resetNotice}</span>
               </motion.div>
             )}
 
             {/* Email Field */}
             <div>
-              <label className="block text-sm font-medium text-[#F3E3AD]/90 mb-2">
+              <label className="block text-sm font-medium text-[var(--gold-text)] mb-2">
                 Email Address
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-[#D4AF37]/70" />
+                  <Mail className="h-5 w-5 text-[var(--gold)]" />
                 </div>
                 <input
                   type="email"
@@ -172,7 +172,7 @@ function AdminLoginContent() {
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full pl-11 pr-3 py-3 border border-[#D4AF37]/25 rounded-xl bg-[#0D4D2F]/70 text-[#F5F1E6] placeholder-[#8FA397] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25 focus:border-[#D4AF37] transition-colors"
+                  className="w-full pl-11 pr-3 py-3 border border-[var(--input-border)] rounded-xl bg-[var(--input-bg)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/25 focus:border-[var(--gold)] transition-colors"
                   placeholder="admin@alnooracademy.com"
                 />
               </div>
@@ -180,12 +180,12 @@ function AdminLoginContent() {
 
             {/* Password Field */}
             <div>
-              <label className="block text-sm font-medium text-[#F3E3AD]/90 mb-2">
+              <label className="block text-sm font-medium text-[var(--gold-text)] mb-2">
                 Password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-[#D4AF37]/70" />
+                  <Lock className="h-5 w-5 text-[var(--gold)]" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
@@ -193,7 +193,7 @@ function AdminLoginContent() {
                   value={formData.password}
                   onChange={handleInputChange}
                   required
-                  className="w-full pl-11 pr-11 py-3 border border-[#D4AF37]/25 rounded-xl bg-[#0D4D2F]/70 text-[#F5F1E6] placeholder-[#8FA397] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25 focus:border-[#D4AF37] transition-colors"
+                  className="w-full pl-11 pr-11 py-3 border border-[var(--input-border)] rounded-xl bg-[var(--input-bg)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/25 focus:border-[var(--gold)] transition-colors"
                   placeholder="Enter your password"
                 />
                 <button
@@ -202,9 +202,9 @@ function AdminLoginContent() {
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-[#8FA397] hover:text-[#F3E3AD] transition-colors" />
+                    <EyeOff className="h-5 w-5 text-[var(--text-muted)] hover:text-[var(--gold-text)] transition-colors" />
                   ) : (
-                    <Eye className="h-5 w-5 text-[#8FA397] hover:text-[#F3E3AD] transition-colors" />
+                    <Eye className="h-5 w-5 text-[var(--text-muted)] hover:text-[var(--gold-text)] transition-colors" />
                   )}
                 </button>
               </div>
@@ -218,15 +218,15 @@ function AdminLoginContent() {
                   name="rememberMe"
                   checked={formData.rememberMe}
                   onChange={handleInputChange}
-                  className="w-4 h-4 text-[#D4AF37] bg-[#0D4D2F]/70 border-[#D4AF37]/40 rounded focus:ring-[#D4AF37] accent-[#D4AF37]"
+                  className="w-4 h-4 text-[var(--gold)] bg-[var(--input-bg)] border-[var(--input-border)] rounded focus:ring-[var(--gold)] accent-[#B8922E]"
                 />
-                <span className="ml-2 text-sm text-[#C5D1C8]">
+                <span className="ml-2 text-sm text-[var(--text-secondary)]">
                   Remember me
                 </span>
               </label>
               <Link
                 href="/auth/forgot-password/?source=admin"
-                className="text-sm text-[#F3E3AD] hover:text-[#D4AF37] hover:underline transition-colors"
+                className="text-sm text-[var(--gold-text)] hover:opacity-80 hover:underline transition-opacity"
               >
                 Forgot password?
               </Link>
@@ -256,7 +256,7 @@ function AdminLoginContent() {
           <div className="mt-6 text-center">
             <Link
               href="/"
-              className="text-sm text-[#8FA397] hover:text-[#F3E3AD] transition-colors"
+              className="text-sm text-[var(--text-muted)] hover:text-[var(--gold-text)] transition-colors"
             >
               ← Back to Main Site
             </Link>
@@ -268,7 +268,7 @@ function AdminLoginContent() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
-          className="mt-6 text-center text-xs text-[#8FA397]"
+          className="mt-6 text-center text-xs text-[var(--text-muted)]"
         >
           <p>This is a secure admin portal. Unauthorized access is prohibited.</p>
           <p className="mt-1">© 2024 *الإتقان للدراسات الإسلامية والعربية* Al-Itqan Institute for Islamic & Arabic Studies. All rights reserved.</p>
@@ -282,8 +282,8 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#0D4D2F]">
-          <div className="w-8 h-8 border-4 border-[#D4AF37] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
+          <div className="w-8 h-8 border-4 border-[var(--gold)] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

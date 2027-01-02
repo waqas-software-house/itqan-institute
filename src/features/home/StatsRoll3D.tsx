@@ -161,27 +161,27 @@ export function StatsRoll3D({
       ref={sectionRef}
       id="statistics"
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative py-20 sm:py-24 overflow-hidden bg-gradient-to-b from-[#061A12] via-[#082F1D] to-[#061A12] text-[#F7F4EB]"
+      className="relative py-20 sm:py-24 overflow-hidden bg-[var(--background-green)] text-[var(--text-primary)] transition-colors duration-300"
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/55 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/55 to-transparent" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 islamic-mesh-dark opacity-35"
+        className="pointer-events-none absolute inset-0 islamic-mesh-light dark:islamic-mesh-dark opacity-45"
       />
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2.5 text-[#DFC260] text-xs font-semibold uppercase mb-3">
-            <span className="h-px w-8 bg-[#C9A84C]/70" />
+          <div className="inline-flex items-center gap-2.5 text-[var(--gold-text)] text-xs font-semibold uppercase mb-3">
+            <span className="h-px w-8 bg-[var(--gold)]/70" />
             <span className={textLangClass}>{copy.eyebrow}</span>
-            <span className="h-px w-8 bg-[#C9A84C]/70" />
+            <span className="h-px w-8 bg-[var(--gold)]/70" />
           </div>
           <h2
-            className={`font-display text-3xl sm:text-4xl font-bold text-[#F7F4EB] ${textLangClass}`}
+            className={`font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)] ${textLangClass}`}
           >
             {copy.heading}
           </h2>
-          <p className={`mt-2.5 text-sm text-[#F7F4EB]/70 ${textLangClass}`}>
+          <p className={`mt-2.5 text-sm text-[var(--text-muted)] ${textLangClass}`}>
             {copy.sub}
           </p>
         </div>
@@ -207,18 +207,18 @@ export function StatsRoll3D({
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 style={{ transformStyle: "preserve-3d" }}
-                className="relative rounded-t-[2.75rem] rounded-b-2xl border border-[#C9A84C]/40 bg-gradient-to-b from-[#0D4D2F]/60 to-[#061A12]/90 backdrop-blur-xl px-6 py-8 text-center shadow-[0_24px_48px_-18px_rgba(0,0,0,0.6)]"
+                className="relative rounded-t-[2.75rem] rounded-b-2xl border border-[var(--border)] bg-[var(--background-card)] backdrop-blur-xl px-6 py-8 text-center shadow-[0_24px_48px_-22px_rgba(13,77,47,0.18)] dark:shadow-[0_24px_48px_-18px_rgba(0,0,0,0.6)]"
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-[#DFC260]/65 to-transparent"
+                  className="pointer-events-none absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent"
                 />
 
-                <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[#C9A84C]/40 bg-[#C9A84C]/15 text-[#DFC260]">
+                <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--gold-soft)] text-[var(--gold-text)]">
                   <Icon className="w-5 h-5" />
                 </div>
 
-                <div className="font-display text-5xl sm:text-6xl font-bold text-[#F3E3AD] mb-2">
+                <div className="font-display text-5xl sm:text-6xl font-bold text-emerald-gold dark:text-gold-gradient mb-2">
                   <RollingNumber
                     value={stat.value}
                     active={inView}
@@ -228,7 +228,7 @@ export function StatsRoll3D({
                 </div>
 
                 <div
-                  className={`text-sm font-medium text-[#F7F4EB]/85 ${textLangClass}`}
+                  className={`text-sm font-medium text-[var(--text-secondary)] ${textLangClass}`}
                 >
                   {stat.label}
                 </div>

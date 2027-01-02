@@ -152,7 +152,7 @@ export function FileUploader({
                   type="button"
                   onClick={() => onRemove(item.id)}
                   aria-label={copy.actions.remove}
-                  className="p-2 rounded-lg text-[var(--text-muted)] hover:text-red-600 hover:bg-red-50"
+                  className="p-2 rounded-lg text-[var(--text-muted)] hover:text-red-600 dark:hover:text-red-300 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

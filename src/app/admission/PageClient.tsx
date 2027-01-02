@@ -86,7 +86,7 @@ function AdmissionPageContent() {
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <Suspense
             fallback={
-              <div className="glass-gold rounded-3xl p-10 text-center text-[#C5D1C8]">
+              <div className="glass-gold rounded-3xl p-10 text-center text-[var(--text-secondary)]">
                 Loading admission form...
               </div>
             }

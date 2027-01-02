@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Award, GraduationCap, RotateCw, ArrowRight } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { useMotionCapabilities } from "@/features/motion";
-import type { PublicTeacher } from "@/app/api/public/homepage/route";
+import type { PublicTeacher } from "./types";
 
 interface TeachersFlipSectionProps {
   liveTeachers: PublicTeacher[];

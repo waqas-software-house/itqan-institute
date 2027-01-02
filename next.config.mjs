@@ -11,10 +11,6 @@ const nextConfig = {
   },
   trailingSlash: true,
   output: 'standalone',
-  experimental: {
-    webpackBuildWorker: true,
-    optimizePackageImports: ['lucide-react', 'framer-motion'],
-  },
   webpack: (config) => {
     config.resolve.alias = {
       ...config.resolve.alias,

@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { Moon, Sun, Leaf } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export function ThemeToggle() {
@@ -15,65 +15,44 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="w-9 h-9 rounded-full bg-white/90 border border-[#C9A84C]/35" />
+      <div
+        className="w-9 h-9 rounded-full bg-[var(--menu-bg)] border border-[var(--menu-border)]"
+        aria-hidden="true"
+      />
     );
   }
 
-  const currentTheme = theme || resolvedTheme;
+  const current = theme === "dark" || resolvedTheme === "dark" ? "dark" : "light";
+  const isDark = current === "dark";
 
-  const cycleTheme = () => {
-    const nextTheme = currentTheme === "green"
-      ? "light"
-      : currentTheme === "light"
-        ? "dark"
-        : "green";
-    setTheme(nextTheme);
-  };
-
-  const getIcon = () => {
-    switch (currentTheme) {
-      case "green":
-        return <Leaf className="w-4 h-4 text-[#0D4D2F]" />;
-      case "light":
-        return <Sun className="w-4 h-4 text-[#9C7A27]" />;
-      case "dark":
-        return <Moon className="w-4 h-4 text-[#0D4D2F]" />;
-      default:
-        return <Leaf className="w-4 h-4 text-[#0D4D2F]" />;
-    }
-  };
-
-  const getLabel = () => {
-    switch (currentTheme) {
-      case "green":
-        return "Islamic";
-      case "light":
-        return "Light";
-      case "dark":
-        return "Dark";
-      default:
-        return "Islamic";
-    }
+  const toggleTheme = () => {
+    setTheme(isDark ? "light" : "dark");
   };
 
   return (
     <motion.button
-      onClick={cycleTheme}
-      className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white hover:bg-[#F3FAF6] border border-[#0D4D2F]/20 hover:border-[#C9A84C] shadow-sm transition-all duration-200"
+      type="button"
+      onClick={toggleTheme}
+      className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[var(--menu-bg)] hover:bg-[var(--menu-hover)] border border-[var(--menu-border)] shadow-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
-      title={`Theme: ${getLabel()}`}
-      aria-label={`Switch theme (current: ${getLabel()})`}
+      title={isDark ? "Switch to Light theme" : "Switch to Dark theme"}
+      aria-label={isDark ? "Switch to Light theme (current: Dark)" : "Switch to Dark theme (current: Light)"}
+      aria-pressed={isDark}
     >
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentTheme}
-          initial={{ opacity: 0, rotate: -90 }}
-          animate={{ opacity: 1, rotate: 0 }}
-          exit={{ opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.18 }}
+          key={current}
+          initial={{ opacity: 0, rotate: -90, scale: 0.8 }}
+          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+          exit={{ opacity: 0, rotate: 90, scale: 0.8 }}
+          transition={{ duration: 0.16 }}
         >
-          {getIcon()}
+          {isDark ? (
+            <Sun className="w-4 h-4 text-[#DFC260]" aria-hidden="true" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#0D3521]" aria-hidden="true" />
+          )}
         </motion.div>
       </AnimatePresence>
     </motion.button>

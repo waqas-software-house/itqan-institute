@@ -150,9 +150,9 @@ export function Navbar() {
 
           {/* Right Controls & Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-2xl bg-white/95 border border-[#C9A84C]/45 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.3)]">
+            <div className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-2xl bg-[var(--menu-bg)] border border-[var(--menu-border)] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.28)]">
               <LanguageSwitcher />
-              <div className="w-px h-5 bg-[#0D4D2F]/20" />
+              <div className="w-px h-5 bg-[var(--border)]" />
               <ThemeToggle />
             </div>
 
@@ -221,7 +221,7 @@ export function Navbar() {
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="md:hidden overflow-hidden"
           >
-            <div className="mx-4 mt-2 glass-gold rounded-2xl overflow-hidden">
+            <div className="mx-4 mt-2 glass-emerald rounded-2xl overflow-hidden">
               <div className="p-4 space-y-1">
                 {navLinks.map((link, index) => (
                   <motion.div
@@ -247,8 +247,8 @@ export function Navbar() {
 
                 <div className="pt-3 mt-3 border-t border-[#C9A84C]/25 space-y-2.5">
                   <div className="flex items-center justify-between px-4 py-2">
-                    <span className="text-sm text-[#F3E3AD]/80">Settings</span>
-                    <div className="flex items-center gap-2 bg-white/95 p-1 rounded-xl">
+                    <span className="text-sm text-[#F3E3AD]/90">Settings</span>
+                    <div className="flex items-center gap-2 bg-[var(--menu-bg)] border border-[var(--menu-border)] p-1 rounded-xl">
                       <LanguageSwitcher />
                       <ThemeToggle />
                     </div>

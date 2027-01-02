@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { PublicNotice, PublicTeacher } from "@/app/api/public/homepage/route";
+import type { PublicNotice, PublicTeacher } from "./types";
 
 export interface HomepageData {
   source: "supabase" | "local";

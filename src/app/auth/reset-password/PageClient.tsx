@@ -442,7 +442,7 @@ function ResetPasswordContent() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="bg-card rounded-2xl p-8 shadow-xl border border-[var(--border)]"
+            className="bg-[var(--background-card)] rounded-2xl p-8 shadow-xl border border-[var(--border)]"
           >
             {!isSuccess ? (
               <>
@@ -463,9 +463,9 @@ function ResetPasswordContent() {
                 </div>
 
                 {error && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                    <p className={`text-red-500 text-sm ${isRTL ? "arabic-text" : ""}`}>{error}</p>
+                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-300 flex-shrink-0 mt-0.5" />
+                    <p className={`text-red-700 dark:text-red-200 text-sm ${isRTL ? "arabic-text" : ""}`}>{error}</p>
                   </div>
                 )}
 
@@ -606,8 +606,8 @@ function ResetPasswordContent() {
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", duration: 0.5 }}
                 >
-                  <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle className="w-8 h-8 text-green-500" />
+                  <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-8 h-8 text-emerald-700 dark:text-emerald-300" />
                   </div>
                 </motion.div>
 

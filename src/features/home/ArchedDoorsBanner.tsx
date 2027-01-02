@@ -76,12 +76,12 @@ export function ArchedDoorsBanner() {
       ref={sectionRef}
       id="apply-banner"
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative py-24 sm:py-28 overflow-hidden bg-gradient-to-b from-[#061A12] via-[#082F1D] to-[#061A12] text-[#F7F4EB]"
+      className="relative py-24 sm:py-28 overflow-hidden bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300"
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/60 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/60 to-transparent" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 islamic-mesh-dark opacity-40"
+        className="pointer-events-none absolute inset-0 islamic-mesh-light dark:islamic-mesh-dark opacity-45"
       />
 
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -186,9 +186,9 @@ export function ArchedDoorsBanner() {
             <button
               type="button"
               onClick={handleToggle}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#C9A84C]/35 bg-[#082F1D]/70 text-xs font-semibold text-[#F3E3AD]/90 hover:border-[#DFC260] transition ${textLangClass}`}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background-card)] text-xs font-semibold text-[var(--gold-text)] hover:border-[var(--gold)] transition ${textLangClass}`}
             >
-              <DoorOpen className="w-3.5 h-3.5 text-[#DFC260]" />
+              <DoorOpen className="w-3.5 h-3.5 text-[var(--gold)]" />
               <span>{doorsOpen ? copy.replay : copy.open}</span>
             </button>
           </div>

@@ -105,7 +105,7 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0D4D2F]">
+    <main className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300">
       <Navbar />
 
       {/* Hero Section */}
@@ -135,7 +135,7 @@ export default function ContactPage() {
               transition={{ duration: particle.duration, delay: particle.delay, repeat: Infinity, ease: "easeInOut" }}
             />
           ))}
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0D4D2F] to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--background)] to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -165,7 +165,7 @@ export default function ContactPage() {
       </section>
 
       {/* Contact Info Cards */}
-      <section className="py-14 bg-[#0D4D2F]">
+      <section className="py-14 bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {contactInfo.map((info, index) => (
@@ -177,18 +177,18 @@ export default function ContactPage() {
                 transition={{ duration: 0.45, delay: index * 0.07 }}
               >
                 <TiltCard3D maxTilt={6} className="h-full rounded-2xl">
-                  <div className="glass-gold p-6 rounded-2xl border border-[#D4AF37]/20 hover:border-[#D4AF37]/55 text-center h-full transition-colors">
+                  <div className="glass-gold p-6 rounded-2xl border border-[var(--border)] hover:border-[var(--gold)] text-center h-full transition-colors">
                     <div
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[#D4AF37]/25"
-                      style={{ backgroundColor: `${info.color}18` }}
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[var(--border)]"
+                      style={{ backgroundColor: `${info.color}20` }}
                     >
                       <info.icon className="w-6 h-6" style={{ color: info.color }} />
                     </div>
-                    <h3 className={`font-display text-[#F5F1E6] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                    <h3 className={`font-display text-[var(--text-primary)] font-semibold text-xl mb-2 ${isRTL ? "arabic-text" : ""}`}>
                       {info.title}
                     </h3>
                     {info.details.map((detail, i) => (
-                      <p key={i} className="text-[#A7B6AD] text-sm leading-relaxed">
+                      <p key={i} className="text-[var(--text-muted)] text-sm leading-relaxed">
                         {detail}
                       </p>
                     ))}
@@ -201,7 +201,7 @@ export default function ContactPage() {
       </section>
 
       {/* Contact Form & Quick Contact */}
-      <section className="py-16 bg-[#0A3F27] border-t border-[#D4AF37]/20 islamic-mesh-dark">
+      <section className="py-16 bg-[var(--background-green)] border-t border-[var(--border)] islamic-mesh-light dark:islamic-mesh-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`grid grid-cols-1 lg:grid-cols-2 gap-10 ${isRTL ? "lg:grid-flow-dense" : ""}`}>
             {/* Contact Form */}
@@ -213,12 +213,12 @@ export default function ContactPage() {
               className={isRTL ? "lg:col-start-2" : ""}
             >
               <div className="glass-gold rounded-3xl p-8">
-                <h2 className={`font-display text-[#F5F1E6] text-3xl font-semibold mb-6 ${isRTL ? "arabic-text" : ""}`}>
+                <h2 className={`font-display text-[var(--text-primary)] text-3xl font-semibold mb-6 ${isRTL ? "arabic-text" : ""}`}>
                   {t("contact.sendMessage")}
                 </h2>
 
                 {error && (
-                  <div className={`mb-6 p-4 bg-red-500/15 border border-red-400/40 text-red-200 rounded-xl text-sm ${isRTL ? "text-right arabic-text" : ""}`}>
+                  <div className={`mb-6 p-4 bg-red-500/10 border border-red-500/35 text-red-700 dark:text-red-200 rounded-xl text-sm ${isRTL ? "text-right arabic-text" : ""}`}>
                     {error}
                   </div>
                 )}
@@ -229,20 +229,20 @@ export default function ContactPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     className="text-center py-10"
                   >
-                    <div className="w-16 h-16 rounded-full bg-[#1F8A56]/25 border border-[#2FB572]/40 flex items-center justify-center mx-auto mb-4">
-                      <CheckCircle className="w-8 h-8 text-[#2FB572]" />
+                    <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle className="w-8 h-8 text-emerald-700 dark:text-[#2FB572]" />
                     </div>
-                    <h3 className={`font-display text-[#F5F1E6] text-2xl font-semibold mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                    <h3 className={`font-display text-[var(--text-primary)] text-2xl font-semibold mb-2 ${isRTL ? "arabic-text" : ""}`}>
                       {t("contact.messageSent")}
                     </h3>
-                    <p className={`text-[#C5D1C8] ${isRTL ? "arabic-text" : ""}`}>
+                    <p className={`text-[var(--text-secondary)] ${isRTL ? "arabic-text" : ""}`}>
                       {t("contact.thankYouMessage")}
                     </p>
                   </motion.div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-5">
                     <div className={isRTL ? "text-right" : ""}>
-                      <label className={`block text-[#C5D1C8] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                      <label className={`block text-[var(--text-secondary)] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
                         {t("contact.yourName")} *
                       </label>
                       <input
@@ -251,13 +251,13 @@ export default function ContactPage() {
                         required
                         value={formData.name}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-xl border border-[#D4AF37]/25 bg-[#072D1B]/70 text-[#F5F1E6] placeholder-[#6D8276] focus:outline-none focus:border-[#D4AF37] transition-colors ${isRTL ? "text-right" : ""}`}
+                        className={`w-full px-4 py-3 rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--gold)] transition-colors ${isRTL ? "text-right" : ""}`}
                         placeholder={t("admission.placeholders.fullName")}
                       />
                     </div>
 
                     <div className={isRTL ? "text-right" : ""}>
-                      <label className={`block text-[#C5D1C8] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                      <label className={`block text-[var(--text-secondary)] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
                         {t("contact.emailAddress")} *
                       </label>
                       <input
@@ -266,13 +266,13 @@ export default function ContactPage() {
                         required
                         value={formData.email}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-xl border border-[#D4AF37]/25 bg-[#072D1B]/70 text-[#F5F1E6] placeholder-[#6D8276] focus:outline-none focus:border-[#D4AF37] transition-colors ${isRTL ? "text-right" : ""}`}
+                        className={`w-full px-4 py-3 rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--gold)] transition-colors ${isRTL ? "text-right" : ""}`}
                         placeholder={t("admission.placeholders.email")}
                       />
                     </div>
 
                     <div className={isRTL ? "text-right" : ""}>
-                      <label className={`block text-[#C5D1C8] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                      <label className={`block text-[var(--text-secondary)] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
                         {t("contact.subject")} *
                       </label>
                       <select
@@ -280,7 +280,7 @@ export default function ContactPage() {
                         required
                         value={formData.subject}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-xl border border-[#D4AF37]/25 bg-[#072D1B]/90 text-[#F5F1E6] focus:outline-none focus:border-[#D4AF37] transition-colors ${isRTL ? "text-right" : ""}`}
+                        className={`w-full px-4 py-3 rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] text-[var(--input-text)] focus:outline-none focus:border-[var(--gold)] transition-colors ${isRTL ? "text-right" : ""}`}
                       >
                         <option value="">{t("contact.selectSubject")}</option>
                         <option value="admission">{t("contact.admissionInquiry")}</option>
@@ -293,7 +293,7 @@ export default function ContactPage() {
                     </div>
 
                     <div className={isRTL ? "text-right" : ""}>
-                      <label className={`block text-[#C5D1C8] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
+                      <label className={`block text-[var(--text-secondary)] text-sm font-medium mb-2 ${isRTL ? "arabic-text" : ""}`}>
                         {t("contact.message")} *
                       </label>
                       <textarea
@@ -302,7 +302,7 @@ export default function ContactPage() {
                         rows={5}
                         value={formData.message}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-xl border border-[#D4AF37]/25 bg-[#072D1B]/70 text-[#F5F1E6] placeholder-[#6D8276] focus:outline-none focus:border-[#D4AF37] transition-colors resize-none ${isRTL ? "text-right" : ""}`}
+                        className={`w-full px-4 py-3 rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] text-[var(--input-text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--gold)] transition-colors resize-none ${isRTL ? "text-right" : ""}`}
                         placeholder={t("contact.requirementsPlaceholder")}
                       />
                     </div>
@@ -376,8 +376,8 @@ export default function ContactPage() {
               </div>
 
               {/* FAQ Section */}
-              <div className="glass-gold rounded-3xl p-8 border border-[#D4AF37]/20">
-                <h3 className={`font-display text-[#F5F1E6] text-2xl font-semibold mb-6 ${isRTL ? "arabic-text" : ""}`}>
+              <div className="glass-gold rounded-3xl p-8 border border-[var(--border)]">
+                <h3 className={`font-display text-[var(--text-primary)] text-2xl font-semibold mb-6 ${isRTL ? "arabic-text" : ""}`}>
                   {t("contact.faq")}
                 </h3>
                 <div className="space-y-4">
@@ -387,11 +387,11 @@ export default function ContactPage() {
                     { q: t("contact.changeTiming"), a: t("contact.changeTimingAnswer") },
                     { q: t("contact.recorded"), a: t("contact.recordedAnswer") }
                   ].map((faq, index) => (
-                    <div key={index} className="border-b border-[#D4AF37]/15 last:border-0 pb-4 last:pb-0">
-                      <h4 className={`text-[#F3E3AD] font-semibold mb-1 ${isRTL ? "arabic-text" : ""}`}>
+                    <div key={index} className="border-b border-[var(--border)] last:border-0 pb-4 last:pb-0">
+                      <h4 className={`text-[var(--gold-text)] font-semibold mb-1 ${isRTL ? "arabic-text" : ""}`}>
                         {faq.q}
                       </h4>
-                      <p className={`text-[#A7B6AD] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                      <p className={`text-[var(--text-muted)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                         {faq.a}
                       </p>
                     </div>

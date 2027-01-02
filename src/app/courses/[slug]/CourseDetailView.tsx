@@ -78,7 +78,7 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
   const translatedPrerequisites = translationKey ? t(`courseData.${translationKey}.prerequisites`) || course.prerequisites : course.prerequisites;
 
   return (
-    <main className="min-h-screen bg-[#0D4D2F]">
+    <main className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] transition-colors duration-300">
       <Navbar />
 
       {/* Hero Section */}
@@ -151,7 +151,7 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                     {t("courses.enrollNow") || "Enroll Now"}
                     <ChevronRight className={`w-4 h-4 ${isRTL ? "rotate-180" : ""}`} />
                   </Link>
-                  <button className={`glass-gold hover:bg-white/[0.08] border border-[#D4AF37]/35 text-[#F5F1E6] px-6 py-3.5 rounded-xl font-semibold transition-all inline-flex items-center gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <button className={`glass-emerald hover:brightness-110 border border-[#D4AF37]/40 text-[#F5F1E6] px-6 py-3.5 rounded-xl font-semibold transition-all inline-flex items-center gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
                     <Play className="w-4 h-4 text-[#D4AF37]" />
                     {t("courses.watchPreview") || "Watch Preview"}
                   </button>
@@ -182,7 +182,7 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
       </section>
 
       {/* Course Details */}
-      <section className="py-16 bg-[#0D4D2F]">
+      <section className="py-16 bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content */}
@@ -193,17 +193,17 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5 }}
-                className="glass-gold rounded-2xl p-6 md:p-8 border border-[#D4AF37]/20"
+                className="glass-gold rounded-2xl p-6 md:p-8 border border-[var(--border)]"
               >
-                <h2 className={`font-display text-[#F5F1E6] text-2xl font-semibold mb-6 flex items-center gap-2.5 ${isRTL ? "flex-row-reverse" : ""}`}>
-                  <GraduationCap className="w-6 h-6 text-[#D4AF37]" />
+                <h2 className={`font-display text-[var(--text-primary)] text-2xl font-semibold mb-6 flex items-center gap-2.5 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <GraduationCap className="w-6 h-6 text-[var(--gold)]" />
                   {t("courses.learningOutcomes") || "Learning Outcomes"}
                 </h2>
                 <ul className="space-y-3.5">
                   {course.learningOutcomes.map((outcome, index) => (
                     <li key={index} className={`flex items-start gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
-                      <CheckCircle className={`w-5 h-5 text-[#2FB572] flex-shrink-0 mt-0.5 ${isRTL ? "order-2" : ""}`} />
-                      <span className={`text-[#C5D1C8] leading-relaxed ${isRTL ? "arabic-text text-right" : ""}`}>{outcome}</span>
+                      <CheckCircle className={`w-5 h-5 text-[#1A7A4A] dark:text-[#2FB572] flex-shrink-0 mt-0.5 ${isRTL ? "order-2" : ""}`} />
+                      <span className={`text-[var(--text-secondary)] leading-relaxed ${isRTL ? "arabic-text text-right" : ""}`}>{outcome}</span>
                     </li>
                   ))}
                 </ul>
@@ -215,19 +215,19 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.08 }}
-                className="glass-gold rounded-2xl p-6 md:p-8 border border-[#D4AF37]/20"
+                className="glass-gold rounded-2xl p-6 md:p-8 border border-[var(--border)]"
               >
-                <h2 className={`font-display text-[#F5F1E6] text-2xl font-semibold mb-6 flex items-center gap-2.5 ${isRTL ? "flex-row-reverse" : ""}`}>
-                  <BookOpen className="w-6 h-6 text-[#D4AF37]" />
+                <h2 className={`font-display text-[var(--text-primary)] text-2xl font-semibold mb-6 flex items-center gap-2.5 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <BookOpen className="w-6 h-6 text-[var(--gold)]" />
                   {t("courses.coreBooks") || "Core Books & Materials"}
                 </h2>
                 <ul className="space-y-3.5">
                   {course.coreBooks.map((book, index) => (
                     <li key={index} className="flex items-center gap-3.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center shrink-0">
-                        <span className="text-[#F3E3AD] font-semibold text-sm tabular-nums">{index + 1}</span>
+                      <div className="w-8 h-8 rounded-lg bg-[var(--gold-soft)] border border-[var(--border)] flex items-center justify-center shrink-0">
+                        <span className="text-[var(--gold-text)] font-semibold text-sm tabular-nums">{index + 1}</span>
                       </div>
-                      <span className="text-[#C5D1C8]">{book}</span>
+                      <span className="text-[var(--text-secondary)]">{book}</span>
                     </li>
                   ))}
                 </ul>
@@ -241,21 +241,21 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 transition={{ duration: 0.5, delay: 0.14 }}
                 className="grid grid-cols-1 md:grid-cols-2 gap-6"
               >
-                <div className="glass-gold rounded-2xl p-6 border border-[#D4AF37]/20">
-                  <h3 className={`font-display text-[#F3E3AD] font-semibold text-xl mb-3 ${isRTL ? "arabic-text" : ""}`}>
+                <div className="glass-gold rounded-2xl p-6 border border-[var(--border)]">
+                  <h3 className={`font-display text-[var(--gold-text)] font-semibold text-xl mb-3 ${isRTL ? "arabic-text" : ""}`}>
                     {t("courses.prerequisites") || "Prerequisites"}
                   </h3>
-                  <p className={`text-[#C5D1C8] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                  <p className={`text-[var(--text-secondary)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                     {course.prerequisites === "None"
                       ? t("courses.noPrerequisites") || "No prior knowledge required. Suitable for beginners."
                       : translatedPrerequisites}
                   </p>
                 </div>
-                <div className="glass-gold rounded-2xl p-6 border border-[#D4AF37]/20">
-                  <h3 className={`font-display text-[#F3E3AD] font-semibold text-xl mb-3 ${isRTL ? "arabic-text" : ""}`}>
+                <div className="glass-gold rounded-2xl p-6 border border-[var(--border)]">
+                  <h3 className={`font-display text-[var(--gold-text)] font-semibold text-xl mb-3 ${isRTL ? "arabic-text" : ""}`}>
                     {t("courses.nextCourse") || "Next Recommended Course"}
                   </h3>
-                  <p className={`text-[#C5D1C8] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                  <p className={`text-[var(--text-secondary)] text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                     {course.nextCourse}
                   </p>
                 </div>
@@ -272,10 +272,10 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 transition={{ duration: 0.5 }}
                 className="glass-gold rounded-2xl p-6 sm:p-7"
               >
-                <h3 className={`font-display text-2xl font-semibold text-[#F5F1E6] mb-3 ${isRTL ? "arabic-text" : ""}`}>
+                <h3 className={`font-display text-2xl font-semibold text-[var(--text-primary)] mb-3 ${isRTL ? "arabic-text" : ""}`}>
                   {t("courses.readyToStart") || "Ready to Start Learning?"}
                 </h3>
-                <p className={`text-[#C5D1C8] mb-6 text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
+                <p className={`text-[var(--text-secondary)] mb-6 text-sm leading-relaxed ${isRTL ? "arabic-text" : ""}`}>
                   {t("courses.joinStudents") || "Join thousands of students worldwide learning authentic Islamic knowledge."}
                 </p>
                 <div className="space-y-3">
@@ -287,7 +287,7 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                   </Link>
                   <Link
                     href="/contact"
-                    className="block w-full bg-white/[0.06] hover:bg-white/[0.12] border border-[#D4AF37]/30 text-[#F5F1E6] text-center py-3 rounded-xl font-semibold transition-colors"
+                    className="block w-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--border)] text-[var(--text-primary)] text-center py-3 rounded-xl font-semibold transition-colors"
                   >
                     {t("courses.askQuestion") || "Ask a Question"}
                   </Link>
@@ -300,36 +300,36 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.08 }}
-                className="glass-gold rounded-2xl p-6 border border-[#D4AF37]/20"
+                className="glass-gold rounded-2xl p-6 border border-[var(--border)]"
               >
-                <h3 className={`font-display text-[#F5F1E6] text-xl font-semibold mb-5 ${isRTL ? "arabic-text" : ""}`}>
+                <h3 className={`font-display text-[var(--text-primary)] text-xl font-semibold mb-5 ${isRTL ? "arabic-text" : ""}`}>
                   {t("courses.courseDetails") || "Course Details"}
                 </h3>
                 <div className="space-y-3.5 text-sm">
                   <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="text-[#8FA397]">{t("courses.category") || "Category"}</span>
-                    <span className="text-[#F5F1E6] font-medium">{translatedCategory}</span>
+                    <span className="text-[var(--text-muted)]">{t("courses.category") || "Category"}</span>
+                    <span className="text-[var(--text-primary)] font-medium">{translatedCategory}</span>
                   </div>
                   <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="text-[#8FA397]">{t("courses.level") || "Level"}</span>
-                    <span className="text-[#F5F1E6] font-medium">{translatedLevel}</span>
+                    <span className="text-[var(--text-muted)]">{t("courses.level") || "Level"}</span>
+                    <span className="text-[var(--text-primary)] font-medium">{translatedLevel}</span>
                   </div>
                   <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="text-[#8FA397]">{t("courses.duration") || "Duration"}</span>
-                    <span className="text-[#F5F1E6] font-medium">{course.duration}</span>
+                    <span className="text-[var(--text-muted)]">{t("courses.duration") || "Duration"}</span>
+                    <span className="text-[var(--text-primary)] font-medium">{course.duration}</span>
                   </div>
                   <div className={`flex justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className="text-[#8FA397]">{t("courses.schedule") || "Schedule"}</span>
-                    <span className="text-[#F5F1E6] font-medium">{course.schedule.split("·")[0]}</span>
+                    <span className="text-[var(--text-muted)]">{t("courses.schedule") || "Schedule"}</span>
+                    <span className="text-[var(--text-primary)] font-medium">{course.schedule.split("·")[0]}</span>
                   </div>
-                  <div className="pt-4 border-t border-[#D4AF37]/20">
-                    <span className={`text-[#8FA397] ${isRTL ? "block text-right" : ""}`}>
+                  <div className="pt-4 border-t border-[var(--border)]">
+                    <span className={`text-[var(--text-muted)] ${isRTL ? "block text-right" : ""}`}>
                       {t("courses.monthlyFee") || "Monthly Fee"}
                     </span>
-                    <p className={`font-display text-3xl font-bold text-gold-gradient mt-1 tabular-nums ${isRTL ? "text-right" : ""}`}>
+                    <p className={`font-display text-3xl font-bold text-emerald-gold dark:text-gold-gradient mt-1 tabular-nums ${isRTL ? "text-right" : ""}`}>
                       ${course.feeMin}-${course.feeMax}
                     </p>
-                    <p className={`text-[#8FA397] text-xs ${isRTL ? "text-right" : ""}`}>
+                    <p className={`text-[var(--text-muted)] text-xs ${isRTL ? "text-right" : ""}`}>
                       {t("courses.usdPerMonth") || "USD per month"}
                     </p>
                   </div>
@@ -342,9 +342,9 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
 
       {/* Related Courses */}
       {relatedCourses.length > 0 && (
-        <section className="py-16 bg-[#0A3F27] border-t border-[#D4AF37]/20">
+        <section className="py-16 bg-[var(--background-green)] border-t border-[var(--border)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className={`font-display text-[#F5F1E6] text-3xl font-semibold mb-8 ${isRTL ? "arabic-text" : ""}`}>
+            <h2 className={`font-display text-[var(--text-primary)] text-3xl font-semibold mb-8 ${isRTL ? "arabic-text" : ""}`}>
               {t("courses.relatedIn") || "Related Courses in"} {translatedCategory}
             </h2>
 
@@ -353,7 +353,7 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                 <TiltCard3D key={relatedCourse.id} maxTilt={6} className="rounded-2xl">
                   <Link
                     href={`/courses/${relatedCourse.slug}`}
-                    className="block glass-gold rounded-2xl overflow-hidden border border-[#D4AF37]/20 hover:border-[#D4AF37]/55 transition-all group"
+                    className="block glass-gold rounded-2xl overflow-hidden border border-[var(--border)] hover:border-[var(--gold)] transition-all group"
                   >
                     <div className="relative h-44 overflow-hidden">
                       <Image
@@ -362,16 +362,16 @@ export default function CourseDetailView({ course, relatedCourses }: CourseDetai
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D4D2F] via-[#0D4D2F]/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D4D2F]/80 via-[#0D4D2F]/25 to-transparent" />
                       <span className={`absolute top-3 left-3 ${levelColors[levelKeys[relatedCourse.level] || "beginner"]} text-[11px] font-semibold px-2.5 py-1 rounded-full`}>
                         {t(`levels.${levelKeys[relatedCourse.level] || "beginner"}`) || relatedCourse.level}
                       </span>
                     </div>
                     <div className="p-5">
-                      <h3 className="font-display text-[#F5F1E6] text-xl font-semibold mb-1.5 group-hover:text-[#F3E3AD] transition-colors">
+                      <h3 className="font-display text-[var(--text-primary)] text-xl font-semibold mb-1.5 group-hover:text-[var(--gold-text)] transition-colors">
                         {relatedCourse.title}
                       </h3>
-                      <p className="text-[#A7B6AD] text-sm tabular-nums">
+                      <p className="text-[var(--text-muted)] text-sm tabular-nums">
                         {relatedCourse.duration} · ${relatedCourse.feeMin}-${relatedCourse.feeMax}/mo
                       </p>
                     </div>
